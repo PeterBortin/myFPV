@@ -146,12 +146,66 @@ function goreCapsule(o,d,a,b,r,lim){
 }
 function goreRay(o,d,lim){
   let best=null;
-  for(const b of LIFE.bots){if(b.alive||b.side!=='enemy'||b.gib||!b.m||!b.m.g||!b.m.g.visible||!b.m.legL||b.dead>24)continue;
+  for(const b of LIFE.bots){if(b.alive||!goreSide(b)||b.gib||!b.m||!b.m.g||!b.m.g.visible||!b.m.legL||b.dead>24)continue;
     const dx=b.pos.x-o.x,dz=b.pos.z-o.z;if(dx*dx+dz*dz>(lim+2.5)*(lim+2.5))continue;
     b.m.g.updateMatrixWorld(true);
     for(const s of goreSegs(b)){const t=goreCapsule(o,d,s.a,s.b,s.r,lim);if(t>=0&&t<lim){lim=t;best={b:b,t:t,p:s.p};}}}
+  if(SALT_FEAT.gore2!==false&&typeof WATER!=='undefined')for(const dg of WATER.dogs){if(dg.alive||dg.gib||!dg.D||!dg.D.g||!dg.D.g.visible||(dg.dead||0)>40)continue;   // 1140: мертві собаки
+    const dx=dg.pos.x-o.x,dz=dg.pos.z-o.z;if(dx*dx+dz*dz>(lim+2)*(lim+2))continue;dg.D.g.updateMatrixWorld(true);
+    for(const sg of goreDogSegs(dg)){const t=goreCapsule(o,d,sg.a,sg.b,sg.r,lim);if(t>=0&&t<lim){lim=t;best={dog:dg,t:t,p:sg.p};}}}
   return best;
 }
+/* ===== 1140: розчленування собак (прапорець SALT_FEAT.gore2, разом із цивільними) =====
+   Скелетна вівчарка (ml2 'dog', 31 кістка, перед — +z): голова з шиєю, хвіст, чотири лапи від плеча чи стегна; тулуб — двома шматками.
+   Кодова собака (запасна): вузли hd, tl, legs[0..3]. Шматок — справжня геометрія за поточною позою, як у бійців. */
+const GORE_DOG=[['head',[5,6,7,13,14],5,4,.09],['tail',[8,9,10,11,12],8,1,.045],['legFL',[15,16,17,18],15,3,.05],['legFR',[23,24,25,26],23,3,.05],['legRL',[19,20,21,22],19,1,.06],['legRR',[27,28,29,30],27,1,.06]];
+const GORE_DOG_B=[['front',[3,4],3,.14],['rear',[0,1,2],1,.15]];
+const GORE_DOG_SEG={head:[5,7,.1],tail:[8,12,.05],legFL:[15,18,.055],legFR:[23,26,.055],legRL:[19,22,.06],legRR:[27,30,.06],body:[1,4,.16]};
+function goreDogSegs(dg){
+  const T=SALT.G.THREE,A=dg.D.skn,g=dg.gore||{cut:{}},S=[],V=n=>_gv['d'+n]||(_gv['d'+n]=new T.Vector3());
+  if(A){const B=A.mesh.skeleton.bones;for(const k in GORE_DOG_SEG){if(g.cut[k])continue;const q=GORE_DOG_SEG[k];S.push({p:k,a:B[q[0]].getWorldPosition(V(k+'a')),b:B[q[1]].getWorldPosition(V(k+'b')),r:q[2]});}return S;}
+  const D=dg.D,wp=(o,n)=>o.getWorldPosition(V(n));S.push({p:'body',a:D.g.localToWorld(V('ba').set(0,.45,-.3)),b:D.g.localToWorld(V('bb').set(0,.5,.3)),r:.17});
+  if(D.hd&&!g.cut.head)S.push({p:'head',a:wp(D.hd,'h'),b:D.hd.localToWorld(V('h2').set(0,0,.18)),r:.1});
+  ['legFL','legFR','legRL','legRR'].forEach((k,i)=>{const L=D.legs&&D.legs[i];if(L&&!g.cut[k])S.push({p:k,a:wp(L,k),b:L.localToWorld(V(k+'2').set(0,-.4,0)),r:.06});});return S;
+}
+function goreDogNode(dg,part){const D=dg.D;if(part==='head')return D.hd;if(part==='tail')return D.tl;const i={legFL:0,legFR:1,legRL:2,legRR:3}[part];return D.legs?D.legs[i]:null;}
+function goreDogCut(dg,part,dir,pt,quiet){
+  const g=dg.gore||(dg.gore={cut:{},tor:0});if(g.cut[part])return false;const q=GORE_DOG.find(x=>x[0]===part);if(!q)return false;
+  const T=SALT.G.THREE,R=goreMats(),A=dg.D.skn,c=new T.Vector3();let geos=[],root=null;dg.D.g.updateMatrixWorld(true);
+  if(A){const B=A.mesh.skeleton.bones;root=B[q[2]];root.getWorldPosition(c);const gg=goreSkinGeo(A.mesh,q[1],c);if(gg)geos=[{geo:gg,mat:A.mesh.material}];}
+  else{root=goreDogNode(dg,part);if(root){root.getWorldPosition(c);geos=goreMeshGeo(root,true,c);}}
+  if(!geos.length||!root)return false;
+  const d=dir||new T.Vector3(Math.random()-.5,0,Math.random()-.5).normalize(),sp=2.6+Math.random()*2.6;
+  gorePart(geos,c,new T.Vector3(d.x*sp+(Math.random()-.5)*1.6,1.6+Math.random()*2,d.z*sp+(Math.random()-.5)*1.6),new T.Vector3((Math.random()-.5)*14,0,(Math.random()-.5)*14),q[4]);
+  root.scale.setScalar(.001);g.cut[part]=1;
+  try{const par=A?A.mesh.skeleton.bones[q[3]]:dg.D.g,st=new T.Mesh(R.goreCapG,R.goreCap);st.scale.setScalar(q[4]*.85);if(A){st.position.copy(root.position);}else st.position.copy(root.position);st.userData.gore=1;par.add(st);}catch(e){}
+  if(!quiet){goreSpray(c,d,part==='head'?1.1:.8);goreSnd(c,false);try{bloodDecal(c.x+d.x*.3,c.z+d.z*.3,part==='head'?.3:.2,true);}catch(e){}}
+  GORE.stat.cut++;GORE.stat.dog=(GORE.stat.dog||0)+1;return true;
+}
+function goreDogGib(dg,at,dir,big){
+  if(dg.gib||!dg.D)return;dg.gib=true;const T=SALT.G.THREE,A=dg.D.skn,o=at||dg.pos;dg.D.g.updateMatrixWorld(true);
+  for(const q of GORE_DOG)try{goreDogCut(dg,q[0],dir,null,true);}catch(e){}
+  if(A){const B=A.mesh.skeleton.bones;for(const q of GORE_DOG_B){const c=new T.Vector3();B[q[2]].getWorldPosition(c);const gg=goreSkinGeo(A.mesh,q[1],c);if(!gg)continue;
+      let dx=c.x-o.x,dz=c.z-o.z;const l=Math.hypot(dx,dz)||1,sp=(big?5:3)+Math.random()*3;gorePart([{geo:gg,mat:A.mesh.material}],c,new T.Vector3(dx/l*sp,(big?3.6:2.2)+Math.random()*2.4,dz/l*sp),new T.Vector3((Math.random()-.5)*16,0,(Math.random()-.5)*16),q[3]);}}
+  else{const c=new T.Vector3();dg.D.g.getWorldPosition(c);c.y+=.4;const gg=goreMeshGeo(dg.D.g,false,c);if(gg.length)gorePart(gg,c,new T.Vector3(0,3,0),new T.Vector3(4,0,4),.15);}
+  dg.D.g.visible=false;const c0=new T.Vector3(dg.pos.x,dg.pos.y+.3,dg.pos.z);goreSpray(c0,dir,big?1.6:1.2);goreSnd(c0,true);
+  try{bloodDecal(dg.pos.x,dg.pos.z,.5,true);for(let i=0;i<3;i++){const a=Math.random()*6.283,r=.6+Math.random()*1.2;bloodDecal(dg.pos.x+Math.cos(a)*r,dg.pos.z+Math.sin(a)*r,.14+Math.random()*.14,false);}}catch(e){}
+  GORE.stat.gib++;
+}
+function goreDogHit(dg,part,a,pt,dir){
+  const g=dg.gore||(dg.gore={cut:{},tor:0});GORE.stat.hit++;try{goreSpray(pt,dir,.5);}catch(e){}
+  if(part==='body'){g.tor++;if(g.tor>=2||a>=55)goreDogGib(dg,pt,dir,false);return;}
+  if(!goreDogCut(dg,part,dir,pt)){g.tor++;if(g.tor>=2)goreDogGib(dg,pt,dir,false);}
+}
+function goreDogBlast(at,rad,dmg){
+  if(SALT_FEAT.gore2===false||typeof WATER==='undefined')return;const T=SALT.G.THREE;
+  for(const dg of WATER.dogs){if(dg.gib||!dg.D||!dg.D.g)continue;const d=Math.hypot(dg.pos.x-at.x,dg.pos.z-at.z);if(d>rad)continue;
+    if(dg.alive){if(d>rad*.7)continue;try{saltDogKill(dg);}catch(e){dg.alive=false;}}                                       // поруч із вибухом собака гине
+    const dir=new T.Vector3(dg.pos.x-at.x,0,dg.pos.z-at.z).normalize();
+    if(d<rad*.6||(dmg||0)>=180&&d<rad*.8)goreDogGib(dg,at,dir,true);else{const L=['head','tail','legFL','legFR','legRL','legRR'];goreDogCut(dg,L[(Math.random()*L.length)|0],dir,null);}}
+}
+/* 1140: кого можна розчленувати — вбитих ворогів і цивільних (своїх, ЗСУ, — ні) */
+function goreSide(b){return b.side==='enemy'||(b.side==='civ'&&SALT_FEAT.gore2!==false);}
 function goreHit(b,part,a,pt,dir){
   const g=b.gore||(b.gore={cut:{},tor:0});GORE.stat.hit++;
   const cat=part==='head'?'head':part==='torso'?'torso':part.charAt(0)==='a'?'arm':'leg';
@@ -162,7 +216,8 @@ function goreHit(b,part,a,pt,dir){
 /* вибух: близько — на шматки, далі — відриває одну-дві частини (і тих, кого цей самий вибух щойно вбив) */
 function goreBlast(at,rad,dmg){
   if(SALT_FEAT.gore===false||!rad||typeof LIFE==='undefined')return;const T=SALT.G.THREE;
-  for(const b of LIFE.bots){if(b.alive||b.side!=='enemy'||b.gib||!b.m||!b.m.legL||!b.m.g||!b.m.g.visible||b.dead>24)continue;const d=Math.hypot(b.pos.x-at.x,b.pos.z-at.z);if(d>rad)continue;
+  try{goreDogBlast(at,rad,dmg);}catch(e){}                                                                          // 1140: собаки
+  for(const b of LIFE.bots){if(b.alive||!goreSide(b)||b.gib||!b.m||!b.m.legL||!b.m.g||!b.m.g.visible||b.dead>24)continue;const d=Math.hypot(b.pos.x-at.x,b.pos.z-at.z);if(d>rad)continue;
     GORE.stat.blast++;const dir=new T.Vector3(b.pos.x-at.x,0,b.pos.z-at.z).normalize();
     if(d<rad*.6||(dmg||0)>=180&&d<rad*.8)goreGib(b,at,dir,true);
     else{const L=['armL','armR','legL','legR','head','armLlo','armRlo','legLlo','legRlo'],n=1+(Math.random()<.5?1:0);for(let i=0;i<n;i++)goreCut(b,L[(Math.random()*L.length)|0],dir,null);}}
@@ -172,7 +227,9 @@ function goreInit(G){
   try{const ps=G.combat.playerShot;G.combat.playerShot=function(){GORE.shot=true;try{return ps.apply(this,arguments);}finally{GORE.shot=false;}};}catch(e){}
   const er=G.enemies.raycast.bind(G.enemies);
   G.enemies.raycast=(o,d,max)=>{const hit=er(o,d,max);if(!GORE.shot||SALT_FEAT.gore===false)return hit;
-    try{const lim=hit?hit.dist:(max||300),q=goreRay(o,d,lim);if(q){const b=q.b,part=q.p,pt=new G.THREE.Vector3(o.x+d.x*q.t,o.y+d.y*q.t,o.z+d.z*q.t);
+    try{const lim=hit?hit.dist:(max||300),q=goreRay(o,d,lim);if(q&&q.dog){const dg=q.dog,part=q.p,pt=new G.THREE.Vector3(o.x+d.x*q.t,o.y+d.y*q.t,o.z+d.z*q.t);
+        return {enemy:{alive:true,pos:dg.pos,type:'corpse',damage(a,p2,dir){try{goreDogHit(dg,part,a,p2||pt,dir||d);}catch(e){saltFeatFail('gore2',e);}return false;}},point:pt,dist:q.t,part:'body',normal:d.clone().negate()};}
+      if(q){const b=q.b,part=q.p,pt=new G.THREE.Vector3(o.x+d.x*q.t,o.y+d.y*q.t,o.z+d.z*q.t);
         return {enemy:{alive:true,pos:b.pos,type:'corpse',damage(a,p2,dir){try{goreHit(b,part,a,p2||pt,dir||d);}catch(e){saltFeatFail('gore',e);}return false;}},point:pt,dist:q.t,part:'body',normal:d.clone().negate()};}}
     catch(e){saltFeatFail('gore',e);}return hit;};
   if(typeof saltBlast==='function'){const o=saltBlast;saltBlast=function(at,rad){const r=o.apply(this,arguments);try{goreBlast(at,rad,arguments[2]);}catch(e){saltFeatFail('gore',e);}return r;};}

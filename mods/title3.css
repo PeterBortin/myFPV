@@ -1,6 +1,6 @@
 /* ═════ головний екран «Розвідка з висоти» (title3: клас tt3 на <html>; поверх ui-salt і «планшета» tt2) ═════ */
-html.tt3 #title{--tt3-pad:clamp(16px,3.4vw,56px);--tt3-a:#ffb347;--tt3f:saturate(.42) sepia(.3) hue-rotate(-8deg) contrast(1.18) brightness(.72);background:#0b0d0f!important;}
-html.tt3 #title.tt3-tpv{--tt3f:url(#tt3-thermal) contrast(1.06);}
+html.tt3 #title{--tt3-pad:clamp(16px,3.4vw,56px);--tt3-a:#ffb347;--tt3f:grayscale(1) invert(.93) brightness(1.06) contrast(1.24) sepia(.1);background:#0b0d0f!important;}   /* 1140: мапа OSM у стилі минулої заставки */
+html.tt3 #title.tt3-tpv{--tt3f:grayscale(1) invert(.93) url(#tt3-thermal) contrast(1.08);}   /* тепловізор по оберненій мапі: вулиці й підписи «теплі», тло темне */
 html.tt3 #title.tt3-osm:not(.tt3-tpv){--tt3f:invert(1) hue-rotate(180deg) saturate(.35) sepia(.28) contrast(1.06) brightness(.78);}   /* 1139: запасна мапа OSM — темна, у палітрі */
 html.tt3 #title #tt2-top,html.tt3 #title #tt2-stat,html.tt3 #title #tt2-grid,html.tt3 #title #tt2-rings,html.tt3 #title #tt2-x,html.tt3 #title #tt2-scan,html.tt3 #title #tt2-cor,
 html.tt3 #title #tt-pin,html.tt3 #title #tt-veil,html.tt3 #title .ui-legend,html.tt3 #title .ui-bars,html.tt3 #title #tt-bar::before{display:none!important;}
