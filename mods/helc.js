@@ -19,10 +19,10 @@ function helcLights(T,h){
   h.nav=[mk(0xff3020,.74,1.1,.3),mk(0x30ff60,-.74,1.1,.3),mk(0xffffff,0,1.2,-6.5)];h.beacon=mk(0xff2010,0,2.3,-.6);
 }
 function helcMake(G,pos,yaw){
-  const T=G.THREE,h=x42HeliNew(G,'bell',helcMats(T),pos,yaw,{hp:700,spd:55,boxes:HELC_BOX});if(!h)return null;
+  const T=G.THREE,h=x42HeliNew(G,'bell',helcMats(T),pos,yaw,{hp:260,spd:55,boxes:HELC_BOX});if(!h)return null;h.side='civ';
   h.life=190+Math.random()*110;h.agl=200+Math.random()*50;h.R=420+Math.random()*220;h.dir=Math.random()<.5?1:-1;h.spin=24;const ref=helmRef(G);h.cx=ref.x+(Math.random()-.5)*300;h.cz=ref.z+(Math.random()-.5)*300;h.wDelay=0;h.seen=new Set();
   helcLights(T,h);
-  h.onHit=()=>{if(X42.t-HELC.sayT>7){HELC.sayT=X42.t;try{warRadio('Це цивільний гелікоптер — не стріляй!',2.4);}catch(e){}}};
+  h.onHit=(a,pt,src)=>{if(src==='player'&&X42.t-HELC.sayT>7){HELC.sayT=X42.t;try{warRadio('Це цивільний гелікоптер — не стріляй!',2.4);}catch(e){}}};
   h.onDown=()=>{HELC.stat.down++;try{warRadio('Цивільний гелікоптер падає!',3);}catch(e){}};
   HELC.list.push(h);HELC.stat.spawn++;return h;
 }

@@ -65,7 +65,7 @@ function x42Prep(T,kind){const D=X42.data&&X42.data[kind];if(!D)return null;retu
   disc:new T.CircleGeometry(1,40).rotateX(-Math.PI/2),tdisc:new T.CircleGeometry(1,20).rotateY(Math.PI/2),mDisc:x42DiscMat(T)});}
 /* поки гелікоптерів ще немає — у тиші розпаковуємо сітки й малюємо текстури, по одному кроку раз на півсекунди (без ривка в момент вильоту) */
 function x42Warm(G,dt){
-  if(!X42.data||X42.warmDone||(X42.wT=(X42.wT||0)-dt)>0)return;X42.wT=.5;const T=G.THREE,Q=X42.wq||(X42.wq=[()=>x42On('helm')&&helmMats(T),()=>x42On('helm')&&x42Prep(T,'bh'),()=>x42On('helm')&&helmKit(T),()=>x42On('helc')&&x42Prep(T,'bell'),()=>x42On('helc')&&helcMats(T),()=>x42On('helm')&&x42RotorBuf('bh'),()=>x42On('helc')&&x42RotorBuf('bell')]);
+  if(!X42.data||X42.warmDone||(X42.wT=(X42.wT||0)-dt)>0)return;X42.wT=.5;const T=G.THREE,Q=X42.wq||(X42.wq=[()=>x42On('helm')&&helmMats(T),()=>x42On('helm')&&x42Prep(T,'bh'),()=>x42On('helm')&&helmKit(T),()=>x42On('helc')&&x42Prep(T,'bell'),()=>x42On('helc')&&helcMats(T),()=>x42On('helm')&&x42RotorBuf('bh'),()=>x42On('helc')&&x42RotorBuf('bell')].concat(X42.wx||[]));   // X42.wx — прогрів із модулів 1143 (ворожий борт, спалахи, звук літака)
   const f=Q.shift();if(f){const t0=performance.now();try{f();}catch(e){console.warn('x42 warm',e);}(X42.stat.warm||(X42.stat.warm=[])).push(+(performance.now()-t0).toFixed(1));}if(!Q.length)X42.warmDone=true;}
 /* стан польоту: позиція, швидкість, курс; тангаж і крен — із прискорення (ніс униз на розгоні, крен у віражі) */
 function x42HeliNew(G,kind,mats,pos,yaw,o){
@@ -136,7 +136,11 @@ function x42Cols(G,h,on){
   for(const c of L){const x=p.x+fx*c[0],z=p.z+fz*c[0],r=c[1];try{h.cols.push(ph.addBox([x-r,p.y+c[2],z-r],[x+r,p.y+c[3],z+r],{surface:'metal'}));}catch(e){}}
 }
 /* куля по борту: промінь переводимо в систему борту й перевіряємо його коробки */
-function x42Helis(){const L=[];try{if(typeof HELM!=='undefined')for(const h of HELM.list)if(!h.dead&&!h.gone)L.push(h);if(typeof HELC!=='undefined')for(const h of HELC.list)if(!h.dead&&!h.gone)L.push(h);}catch(e){}return L;}
+function x42Helis(){const L=[];try{if(typeof HELM!=='undefined')for(const h of HELM.list)if(!h.dead&&!h.gone)L.push(h);if(typeof HELC!=='undefined')for(const h of HELC.list)if(!h.dead&&!h.gone)L.push(h);
+    if(typeof HELE!=='undefined')for(const h of HELE.list)if(!h.dead&&!h.gone)L.push(h);}catch(e){}return L;}
+/* 1143: відстань від точки до корпусу борту (до найближчої з його коробок, у системі борту) — вибух ракети в хвіст рахується як влучання, а не «за 9 м від центру» */
+function x42BoxDist(h,pt){const T=SALT.G.THREE,M=X42._mi||(X42._mi=new T.Matrix4()),v=X42._bv||(X42._bv=new T.Vector3());h.M.g.updateMatrixWorld(true);M.copy(h.M.g.matrixWorld).invert();v.copy(pt).applyMatrix4(M);let m=1e9;
+  for(const b of h.boxes){const dx=Math.max(b[0]-v.x,0,v.x-b[3]),dy=Math.max(b[1]-v.y,0,v.y-b[4]),dz=Math.max(b[2]-v.z,0,v.z-b[5]),d=Math.hypot(dx,dy,dz);if(d<m)m=d;}return m;}
 function x42Hooks(G){
   if(X42.ray)return;X42.ray=true;const T=G.THREE,Mi=new T.Matrix4(),o2=new T.Vector3(),d2=new T.Vector3();
   const box=(o,d,b,lim)=>{let t0=0,t1=lim;for(let k=0;k<3;k++){const ok=k===0?'x':k===1?'y':'z',iv=1/(d[ok]||1e-9);let a=(b[k]-o[ok])*iv,c=(b[k+3]-o[ok])*iv;if(a>c){const q=a;a=c;c=q;}t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return -1;}return t0;};
@@ -146,11 +150,11 @@ function x42Hooks(G){
       h.M.g.updateMatrixWorld(true);Mi.copy(h.M.g.matrixWorld).invert();o2.copy(o).applyMatrix4(Mi);d2.copy(d).transformDirection(Mi);
       for(const b of h.boxes){const t=box(o2,d2,b,lim);if(t>0&&t<lim){lim=t;hit={enemy:h.px||(h.px=x42Proxy(h)),point:new T.Vector3(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t),dist:t,part:'body',normal:d.clone().negate()};}}}
     return hit;};
-  if(typeof saltBlast==='function'){const ob=saltBlast;saltBlast=function(at,rad,dmg){const r=ob.apply(this,arguments);try{for(const h of x42Helis()){const dd=h.pos.distanceTo(at)-2.5;if(dd<(rad||5)+1)x42Hit(h,(dmg||60)*(1-Math.max(0,dd)/((rad||5)+1)),at);}}catch(e){}return r;};}
+  if(typeof saltBlast==='function'){const ob=saltBlast;saltBlast=function(at,rad,dmg){const r=ob.apply(this,arguments);try{for(const h of x42Helis()){if(h.pos.distanceTo(at)>(rad||5)+14)continue;const dd=x42BoxDist(h,at);if(dd<(rad||5)+1)x42Hit(h,(dmg||60)*(1-dd/((rad||5)+1)),at);}}catch(e){}return r;};}
 }
-function x42Proxy(h){const p={alive:true,pos:h.pos,type:'vehicle',damage(a,pt){x42Hit(h,a,pt);if(h.st==='down'||h.dead){p.alive=false;return true;}return false;}};return p;}
-function x42Hit(h,a,pt){
+function x42Proxy(h){const p={alive:true,pos:h.pos,type:'vehicle',damage(a,pt){x42Hit(h,a,pt,'player');if(h.st==='down'||h.dead){p.alive=false;return true;}return false;}};return p;}
+function x42Hit(h,a,pt,src){
   if(h.dead||h.st==='down'||!(a>0))return;h.hp-=a;h.hitT=X42.t;
-  if(h.onHit)try{h.onHit(a,pt);}catch(e){}
+  if(h.onHit)try{h.onHit(a,pt,src);}catch(e){}
   if(h.hp<=0){h.st='down';h.smT=0;if(h.cols)x42Cols(SALT.G,h,false);try{SALT.G.fx.explosion(h.pos.clone().setY(h.pos.y+2),2.4);}catch(e){}if(h.onDown)try{h.onDown();}catch(e){}}
 }

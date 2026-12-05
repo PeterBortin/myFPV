@@ -92,7 +92,7 @@ function snd3Deaf(k){
 }
 /* дзвін у вухах: дві близькі синусоїди (биття), повз приглушення */
 function snd3Ring(c,k,dur){
-  try{const raw=SND3.raw,t=c.currentTime,o1=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),f0=3500+Math.random()*900,a=Math.min(.05,.018+.03*k);
+  try{const raw=SND3.raw,t=c.currentTime,o1=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),f0=3500+Math.random()*900,a=Math.min(.05,.018+.03*k)*.5;   /* 1143: писк у вухах удвічі тихший */
     o1.type='sine';o2.type='sine';o1.frequency.value=f0;o2.frequency.value=f0*1.0035;o1.connect(g);o2.connect(g);raw.call(g,c.destination);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.06);g.gain.setValueAtTime(a,t+dur*.45);g.gain.exponentialRampToValueAtTime(.0005,t+dur*1.15);
     o1.start(t);o2.start(t);o1.stop(t+dur*1.2);o2.stop(t+dur*1.2);o1.onended=()=>{try{o1.disconnect();o2.disconnect();g.disconnect();}catch(e){}};SND3.stat.ring++;}catch(e){}

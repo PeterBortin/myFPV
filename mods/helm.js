@@ -15,16 +15,17 @@ const HELM={list:[],aam:[],spawnT:55+Math.random()*30,landT:80+Math.random()*30,
 const HELM_BOX=[[-1.05,.3,-2.6,1.05,2.95,4.05],[-1.9,2.15,-2.2,1.9,2.85,.55],[-.62,.55,-9,.62,1.85,-2.6],[-.22,1,-10.4,.22,3.95,-8.55],[-2.45,2.15,-9.8,2.45,2.6,-8.9]];
 const HELM_COLS=[[3.1,1.05,0,2.7],[1.1,1.1,0,2.95],[-.9,1.1,0,2.95],[-3.1,.95,.25,2.4],[-5.4,.65,.5,1.85],[-7.8,.42,.75,1.7]];
 /* ── фарбування: камуфляж кодом (полотно 512 px = 4 м, повторюється) ── */
-function helmCamo(T){
-  const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),r=x42Rnd(90131);
-  x.fillStyle='#5b5f3e';x.fillRect(0,0,S,S);
+function helmCamo(T,P,seed){
+  P=P||['#5b5f3e','#6c5a3d','#343c27','#262a1d'];                                                    // основа, плями 1, плями 2, вкраплення (1143: палітра — параметром, для ворожого борту своя)
+  const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),r=x42Rnd(seed||90131);
+  x.fillStyle=P[0];x.fillRect(0,0,S,S);
   const blob=(cx,cy,R,el,col)=>{const n=12,P=[];for(let i=0;i<n;i++){const a=i/n*6.2832,k=.6+r()*.55;P.push([Math.cos(a)*R*k*el,Math.sin(a)*R*k/el]);}
     x.fillStyle=col;for(const ox of [-S,0,S])for(const oy of [-S,0,S]){const X=cx+ox,Y=cy+oy;if(X+R*2.6<0||X-R*2.6>S||Y+R*2.6<0||Y-R*2.6>S)continue;
       x.beginPath();const m=(i)=>{const p=P[i%n],q=P[(i+1)%n];return [(p[0]+q[0])/2,(p[1]+q[1])/2];};let s=m(0);x.moveTo(X+s[0],Y+s[1]);
       for(let i=1;i<=n;i++){const p=P[i%n],e=m(i);x.quadraticCurveTo(X+p[0],Y+p[1],X+e[0],Y+e[1]);}x.closePath();x.fill();}};
-  for(let i=0;i<15;i++)blob(r()*S,r()*S,38+r()*52,1.15+r()*.75,'#6c5a3d');                         // буре
-  for(let i=0;i<17;i++)blob(r()*S,r()*S,34+r()*48,1.15+r()*.75,'#343c27');                         // темно-зелене
-  for(let i=0;i<6;i++)blob(r()*S,r()*S,14+r()*18,1.4,'#262a1d');                                    // майже чорні вкраплення
+  for(let i=0;i<15;i++)blob(r()*S,r()*S,38+r()*52,1.15+r()*.75,P[1]);                         // буре
+  for(let i=0;i<17;i++)blob(r()*S,r()*S,34+r()*48,1.15+r()*.75,P[2]);                         // темно-зелене
+  for(let i=0;i<6;i++)blob(r()*S,r()*S,14+r()*18,1.4,P[3]);                                    // майже чорні вкраплення
   /* вигоряння і зерно фарби */
   for(let i=0;i<9;i++){const gx=r()*S,gy=r()*S,R=60+r()*120,g=x.createRadialGradient(gx,gy,0,gx,gy,R);g.addColorStop(0,'rgba(236,230,205,.07)');g.addColorStop(1,'rgba(236,230,205,0)');x.fillStyle=g;for(const o of [-S,0,S])for(const p of [-S,0,S])x.fillRect(gx-R+o,gy-R+p,R*2,R*2);}
   x42Grain(x,S,.11,4242);
@@ -64,10 +65,10 @@ function helmDress(T,h){
   for(const s of [-1,1]){const f=new T.Mesh(K.flag,K.mFlag);f.position.set(s*.806,1.14,-5.3);f.rotation.y=s*Math.PI/2;g.add(f);}
 }
 function helmMake(G,pos,yaw,o){
-  const T=G.THREE,h=x42HeliNew(G,'bh',helmMats(T),pos,yaw,{hp:1500,spd:60,boxes:HELM_BOX,extra:o});if(!h)return null;
+  const T=G.THREE,h=x42HeliNew(G,'bh',helmMats(T),pos,yaw,{hp:520,spd:60,boxes:HELM_BOX,extra:o});if(!h)return null;h.side='own';h.agm=4;h.nar=2;
   helmDress(T,h);h.colsDef=HELM_COLS;h.ammo=4;h.cd=6;h.scanT=1;h.life=210+Math.random()*80;h.agl=125+Math.random()*40;h.R=380+Math.random()*150;h.dir=Math.random()<.5?1:-1;h.spin=20;
   const ref=typeof warRef==='function'?warRef():G.player.pos;h.cx=ref.x+(Math.random()-.5)*200;h.cz=ref.z+(Math.random()-.5)*200;
-  h.onHit=()=>{if(X42.t-HELM.ffT>7){HELM.ffT=X42.t;try{warRadio('Не стріляй — це наш борт!',2.4);}catch(e){}}};
+  h.onHit=(a,pt,src)=>{if(src==='player'&&X42.t-HELM.ffT>7){HELM.ffT=X42.t;try{warRadio('Не стріляй — це наш борт!',2.4);}catch(e){}}};
   h.onDown=()=>{HELM.stat.down++;try{warRadio('Наш гелікоптер підбито!',3);}catch(e){}if(h.land){h.land=null;}};
   HELM.list.push(h);HELM.stat.spawn++;return h;
 }
@@ -107,8 +108,8 @@ function helmUpdate(G,h,dt,ref){
       const off=Math.abs(((Math.atan2(bx,bz)-h.yaw+9.4248)%6.2832)-3.1416);
       if(off>.9||dist>2400)vd.set(bx/bd*52,0,bz/bd*52);
       h.cd-=dt;if(h.cd<=0&&dist<2600&&off<1.3&&h.ammo>0){helmFire(G,h,h.tg);h.cd=2.2;h.tg=null;}}
-    else h.cd=Math.max(h.cd-dt,.6);
-    if(h.ammo<=0&&h.st!=='out'&&!h.said0){h.said0=true;helmSay('Борт відстрілявся, іде на перезарядку.',3);h.life=Math.min(h.life,h.t+20);}}
+    else{h.cd=Math.max(h.cd-dt,.6);if(typeof helxAG==='function'&&x43On('helx'))try{helxAG(G,h,dt,vd);}catch(e){saltFeatFail('helx',e);}}   /* 1143: ракети повітря-земля */
+    if(h.ammo<=0&&!(h.agm>0&&typeof helxAG==='function'&&x43On('helx'))&&h.st!=='out'&&!h.said0){h.said0=true;helmSay('Борт відстрілявся, іде на перезарядку.',3);h.life=Math.min(h.life,h.t+20);}}
   const fl=x42FloorC(h,dt);vd.y=Math.max(-6,Math.min(8,(fl+agl-p.y)*.35));
   x42HeliFly(h,dt,5.5,3);
 }
@@ -124,6 +125,8 @@ function helmScan(G,h){
   try{if(typeof SH!=='undefined')for(const s of SH.list)if(!s.dead&&s.mode!=='fall')look('sh',s,s.pos);}catch(e){}
   try{if(typeof WAR!=='undefined')for(const m of WAR.msl)if(m.kind==='cruise'&&!m.own&&!m.dead&&m.hp>0&&m.hp<1e8)look('msl',m,m.pos);}catch(e){}
   try{if(typeof ML2!=='undefined'&&ML2.air&&ML2.air.rec&&!ML2.air.rec.down)look('rec',ML2.air.rec,ML2.air.rec.g.position);}catch(e){}
+  let bx=null;for(const f of HELM.tsrc||[])try{for(const t of f(h)||[]){if(!t||HELM.tgd.has(t.ref)||!t.alive())continue;const d=p.distanceTo(t.pos());if(d<bd){bd=d;bx=t;best=null;}}}catch(e){}   /* 1143: цілі інших модулів (ворожий гелікоптер, літак) */
+  if(bx)return bx;
   return best?helmTarget(best[0],best[1]):null;
 }
 function helmFire(G,h,tg){
@@ -134,7 +137,7 @@ function helmFire(G,h,tg){
   const m={g:g,fl:fl,pos:g.position,vel:h.vel.clone().addScaledVector(fw,22).add(new T.Vector3(0,-3,0)),t:0,tg:tg,smT:0,miss:Math.random()<.12,from:h,u:new T.Vector3(),q:new T.Vector3()};
   HELM.aam.push(m);HELM.tgd.set(tg.ref,m);HELM.stat.aam++;
   try{if(typeof warFar==='function')warFar(null,'launch',p.clone(),1.1,1.35);}catch(e){}
-  helmSay(tg.kind==='sh'?(Math.random()<.5?'Борт ЗСУ: пуск по шахеду.':'Вертушка працює по шахеду — пуск!'):tg.kind==='msl'?'Борт: пуск по крилатій ракеті.':'Борт: бачу розвідника, пуск.',2.6);
+  helmSay(tg.say||(tg.kind==='sh'?(Math.random()<.5?'Борт ЗСУ: пуск по шахеду.':'Вертушка працює по шахеду — пуск!'):tg.kind==='msl'?'Борт: пуск по крилатій ракеті.':'Борт: бачу розвідника, пуск.'),2.6);
 }
 /* ── ракета повітря-повітря ── */
 /* димний слід: стрічка, повернута до камери; точки кожні 2,5 м, з віком ширшає й тане (4,5 с); лишається й після ракети */
@@ -160,7 +163,7 @@ function aamTrails(G){
     tr.g.attributes.position.needsUpdate=true;tr.g.attributes.color.needsUpdate=true;tr.g.attributes.normal.needsUpdate=true;tr.g.setDrawRange(0,Math.max(0,(n-1)*6));}
 }
 function aamStep(G,dt){
-  const T=G.THREE;aamTrails(G);
+  const T=G.THREE;try{if(G.time&&G.time.frame!=null){if(HELM._af===G.time.frame)return;HELM._af=G.time.frame;}}catch(e){}aamTrails(G);
   for(let i=HELM.aam.length-1;i>=0;i--){const m=HELM.aam[i],p=m.pos;m.t+=dt;const prev=m.q.copy(p);let tp=null;
     const live=m.tg&&m.tg.alive();
     if(m.t<.25){m.vel.y-=9.8*dt;}
@@ -175,15 +178,17 @@ function aamStep(G,dt){
     if(live&&tp&&!m.miss&&m.t>.4){const sx=p.x-prev.x,sy=p.y-prev.y,sz=p.z-prev.z,L2=sx*sx+sy*sy+sz*sz||1;let k=((tp.x-prev.x)*sx+(tp.y-prev.y)*sy+(tp.z-prev.z)*sz)/L2;k=Math.max(0,Math.min(1,k));
       const cx=prev.x+sx*k,cy=prev.y+sy*k,cz=prev.z+sz*k;if(Math.hypot(tp.x-cx,tp.y-cy,tp.z-cz)<6){p.set(cx,cy,cz);aamHit(G,m);HELM.aam.splice(i,1);continue;}}
     if(m.miss&&live&&tp&&p.distanceTo(tp)<40)m.lost=true;
+    if(live&&tp&&!m.dc&&m.tg.decoy&&p.distanceTo(tp)<280){m.dc=1;try{if(m.tg.decoy(m)){m.lost=true;m.miss=true;}}catch(e){}}   /* 1143: теплові пастки відводять ракету */
     if(!live&&m.t>.6&&!m.lostT)m.lostT=m.t;
     if(m.t>8.5||(m.lostT&&m.t-m.lostT>.7)||p.y<saltH(p.x,p.z)+1){aamPop(G,m);HELM.aam.splice(i,1);continue;}
   }
 }
 function aamEnd(G,m){try{G.scene.remove(m.g);}catch(e){}if(m.tg)HELM.tgd.delete(m.tg.ref);if(m.tr)m.tr.live=false;}
-function aamPop(G,m){aamEnd(G,m);HELM.stat.miss++;const p=m.pos.clone();try{G.fx.explosion(p,1.3);if(typeof warFar==='function')warFar('explosion',null,p,.6,1.35);}catch(e){}if(m.miss||m.lost)helmSay('Борт: промах, перезаходжу.',2.4);}
+function aamPop(G,m){aamEnd(G,m);HELM.stat.miss++;const p=m.pos.clone();try{G.fx.explosion(p,1.3);if(typeof warFar==='function')warFar('explosion',null,p,.6,1.35);}catch(e){}if((m.miss||m.lost)&&m.from&&m.from.side==='own')helmSay('Борт: промах, перезаходжу.',2.4);}
 function aamHit(G,m){
   aamEnd(G,m);HELM.stat.hit++;const tg=m.tg,o=tg.ref,at=m.pos.clone();
   try{G.fx.sparks(at,m.u.clone().negate(),12);}catch(e){}
+  if(tg.hit){try{G.fx.explosion(at,1.7);if(typeof warFar==='function')warFar('explosion',null,at,.9,1.2);tg.hit(at,m);}catch(e){}return;}   /* 1143: ціль сама знає, що з нею стається */
   if(tg.kind==='sh'){HELM.stat.shahed++;try{SH.stat.heli=(SH.stat.heli||0)+1;shBoom(o,o.pos,true);}catch(e){o.hp=0;o.how='blast';}if(Math.random()<.6)helmSay(Math.random()<.5?'Борт: ціль уражено.':'Є влучання — мінус шахед.',2.4);}
   else if(tg.kind==='msl'){HELM.stat.cruise++;o.hp=0;}
   else{HELM.stat.rec++;try{if(o.e&&!o.e.dead)saltDestKill(o.e,at);}catch(e){}o.down=true;try{G.fx.explosion(at,1.6);}catch(e){}helmSay('Борт: розвідника збито.',2.4);}
