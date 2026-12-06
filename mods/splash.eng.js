@@ -1,27 +1,30 @@
-/* ═════ 1145 splash: світла заставка запуску «ПЕРЕХОПЛЕННЯ FPV» (прапорець splash; вимкнути — ?off=splash) ═════
+/* ═════ 1145–1146 splash: заставка запуску «ПЕРЕХОПЛЕННЯ FPV» (прапорець splash; вимкнути — ?off=splash) ═════
    За мотивами «ПЕРЕХОПЛЕННЯ-3D» ПЛЮСІКа (v4.99.1, файл користувача), перероблено під myFPV:
-   · день замість сутінок: світле небо, купчасті хмари під шахедом, унизу — степ із полями й лісосмугами, на полях — тіні від хмар;
+   · день: світле небо, купчасті хмари під шахедом, унизу — степ із полями й лісосмугами, на полях — тіні від хмар;
    · шахед-136 — модель і текстура з гри (SHD; написи прибрані), карти нормалей і ORM — з ПЛЮСІКа (та сама розгортка, написів у них немає);
-   · замість ракети ППО — FPV-дрон Saltline, як у грі (рама X, мотори, пропи, батарея, бойова частина); електричний — без вихлопу й шлейфу.
+   · перехоплювач (1146) — «чайка» з оригінального Saltline: біла броня, чотири гвинти в кільцях, камера-куля, строби; без вихлопу й шлейфу.
      Летить у кадрі ззаду шахеда (між камерою й ним), наздоганяє й б'є в хвіст. Трасерів і пуску з землі немає;
-   · уламки лягають хрестом «X» — чотири пучки по діагоналях (замість «+»); з кінців пучків вилітають чотири чверті фавікона-квадрокоптера,
-     сходяться й складаються в логотип (#ffb347), під ним «myFPV»; далі — репліки суржиком і смужка, поки не готовий екран мапи.
-   Розкадрування (с): 0–0,4 проявлення (дрон уже в кадрі під шахедом); ≈0,8 дрон кидається вперед; 1,6 — влучання в хвіст (спалах, вогняна куля,
-   крила відлітають, уламки чотирма пучками); 1,68–2,7 — камера злітає й дивиться згори: пучки лягають «X»; 2,62–3,16 — сцена закривається
-   у світле тло; 2,76–3,42 — чверті логотипа сходяться; 3,18 — «myFPV»; 3,8 — кінець сцени. Тап — пропустити сцену; ще тап — закрити заставку.
+   · після влучання (1146) погляд переходить на епіцентр і камера лише відʼїжджає назад — уламки чотирма пучками лягають «X» у площині кадру;
+   · просто над вибухом з епіцентру вилітають чотири ротори фавікона й складаються в логотип (#ffb347), сцена тим часом темнішає до тла (#0b0d0f),
+     лого пливе в центр, під ним «myFPV» (#e8e4da); далі — репліки суржиком і смужка, поки не готовий екран мапи.
+   Розкадрування (с): 0–0,4 проявлення з темного (дрон уже в кадрі під шахедом); ≈0,8 дрон кидається вперед; 1,6 — влучання в хвіст (спалах,
+   вогняна куля, крила відлітають, уламки чотирма пучками); 1,6–2,75 — відʼїзд камери назад; 2,2–2,56 ротори вилітають з епіцентру;
+   2,25–2,95 сцена закривається в темне; 2,3–3,0 лого пливе в центр; 3,0 — «myFPV»; 3,6 — кінець сцени. Тап — пропустити сцену; ще тап — закрити.
    Рисується у Worker (OffscreenCanvas + three r128 з того самого CDN, що й гра) — головний потік вільний, поки браузер розбирає 22-МБ файл;
    запасний шлях — головний потік (коли підвантажиться three); без WebGL, при «зменшеному русі» і під автотестами — одразу кінцевий кадр.
    Ховає заставку екран мапи (s2.js, tt4Splash → window.mfSplashOut), але не раніше кінця сцени; запасні виходи — load+2,5 с і 45 с.
    Для тестів: ?splash=1|hold|worker|main|static (hold — лишити кінцевий кадр; main — без Worker; static — запасний кадр без 3D); window.__splash.seek(мс), .state(), .ready. */
 (function(){var e=document.getElementById('mf-splash');if(!e)return;
   var Q=location.search||'';function noop(){}
+  var toMap=false;try{toMap=sessionStorage.getItem('myfpv.toMap')==='1';if(toMap)sessionStorage.removeItem('myfpv.toMap')}catch(x){}   // 1147: «На мапу» з паузи — без сцени, одразу кадр із лого, поки збирається мапа
   if(/[?&]off=[\w,]*\bsplash\b/.test(Q)||/[?&]nosplash\b/.test(Q)){e.parentNode.removeChild(e);window.mfSplashOut=noop;return}
   var auto=false;try{auto=!!navigator.webdriver&&!/[?&]splash=(1|hold|worker|main|static)\b/.test(Q)}catch(x){}
   var stat=/[?&]splash=static\b/.test(Q),hold=stat||/[?&]splash=hold\b/.test(Q),forceMain=/[?&]splash=main\b/.test(Q);
   var gl=document.getElementById('mfs-gl'),ov=document.getElementById('mfs-ov'),ic=e.querySelector('.mfs-ic'),tc=e.querySelector('.mfs-c'),tt=e.querySelector('.mfs-t'),msg=e.querySelector('.mfs-msg');
-  var want=false,ended=false,doneAt=0,gone=false,started=false,stopped=false,mode='none',wk=null,S=null,raf=0,last={},ct=0,mt=0,rdyF=noop,HOLD=550;
+  var want=false,ended=false,doneAt=0,gone=false,started=false,stopped=false,mode='none',wk=null,S=null,raf=0,last={},ct=0,mt=0,rdyF=noop,HOLD=toMap?150:550;
   var M=['Розкручуєм пропелери, пальці прибери','Шукаєм сигнал, задираєм антену','Заряджаєм акуми до хрусту','Протираєм камеру від пилюки',
     'Тягнем мапу з інтернетів, не сци','Будим пацанів, хай чай допивають','Перевіряєм, шо крило не відвалиться','Ше секунду, шнурки зав\'язую'],mi=0;
+  if(toMap)M.unshift('Вертаєм на мапу — тицяй нову точку');
   function cls(c,on){if(e)e.classList[on===false?'remove':'add'](c)}
   function msgGo(){if(mt||!msg)return;msg.textContent=M[mi];mt=setInterval(function(){if(gone||!msg)return;msg.classList.add('sw');setTimeout(function(){if(!msg)return;mi=(mi+1)%M.length;msg.textContent=M[mi];msg.classList.remove('sw')},250)},1700)}
   function stop(){stopped=true;if(raf)cancelAnimationFrame(raf);raf=0;if(wk){try{wk.postMessage({k:'stop'});wk.terminate()}catch(x){}wk=null}if(S){try{S.dispose()}catch(x){}S=null}}
@@ -46,6 +49,7 @@ function lerp(a,b,u){return a+(b-a)*u}
 function ss(a,b,x){x=cl((x-a)/(b-a));return x*x*(3-2*x)}
 function eio(u){u=cl(u);return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2}
 function eo(u){u=cl(u);return 1-Math.pow(1-u,3)}
+function backE(u){u=cl(u);var c1=1.25,c3=c1+1;return 1+c3*Math.pow(u-1,3)+c1*Math.pow(u-1,2)}
 function RNG(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 var PERM=new Uint8Array(512);
 (function(){var r=RNG(9127),p=[],i;for(i=0;i<256;i++)p[i]=i;for(i=255;i>0;i--){var j=(r()*(i+1))|0,t=p[i];p[i]=p[j];p[j]=t}for(i=0;i<512;i++)PERM[i]=p[i&255]})();
@@ -59,7 +63,7 @@ function pn(x,y){var X=Math.floor(x),Y=Math.floor(y);x-=X;y-=Y;X&=255;Y&=255;
 function hgt(x,z){return 150+42*pn(x/9000+3.1,z/9000-1.7)+16*pn(x/2600-5.3,z/2600+7.9)+5*pn(x/650+.7,z/650-2.2)}
 
 /* ---------- таймлайн (реальні секунди; симуляційний час = реальний) ---------- */
-var T={IMP:1.6,CR0:1.68,CR1:2.7,X0:2.76,X1:3.06,X2:3.42,F0:2.72,F1:3.16,TXT:3.18,END:3.8};
+var T={IMP:1.6,X0:2.2,X1:2.56,X2:3.0,F0:2.3,F1:2.95,TXT:3.0,END:3.6};
 var TI=T.IMP;
 /* поле зору (як у ПЛЮСІКа): задумано для портрета 9:16 (55° по висоті); по ширині — не ширше 64° і не вужче 30° */
 function fovV(base,asp){var k=base/55,tb=Math.tan(base*Math.PI/360),hMax=Math.tan(32*Math.PI/180)*k,hMin=Math.tan(15*Math.PI/180)*k;
@@ -92,21 +96,26 @@ function icon(g){g.beginPath();for(var i=0;i<ICP.length;i++){var c=ICP[i],k=c[0]
 /* розкладка кінцевого кадру (CSS-пікселі): S — бік фавікона, центр (cx, cy); під ним «myFPV» (кегль fs, верх ty), репліка й смужка; група — по центру екрана */
 function logoBox(w,h){var S=Math.round(Math.max(56,Math.min(w*.34,h*.3,190))),fs=Math.round(Math.max(26,Math.min(60,S*.3))),gap=Math.round(S*.13),gh=S+gap+fs+56,top=Math.max(6,(h-gh)/2);
   return {S:S,fs:fs,cx:w/2,cy:top+S/2,ty:top+S+gap}}
-/* логотип: чотири чверті фавікона вилітають із кінців пучків уламків (hd — їх точки на екрані), сходяться й складаються; гаряча помаранчева
-   жарина холоне до бурштину #ffb347; на світлому тлі — іржава тінь знизу, як у 1144. Після T.X2 — цілий фавікон одним шаром (без швів). */
-function logo2D(g2,w,h,d,t,hd){g2.setTransform(d,0,0,d,0,0);g2.clearRect(0,0,w,h);if(t<T.X0-.06)return;
-  var L=logoBox(w,h),S=L.S,k=S/20,u=eio((t-T.X0)/(T.X2-T.X0)),ug=eo((t-T.X0)/(T.X1-T.X0)),hot=1-ss(T.X0+.08,T.X1+.3,t),al=ss(T.X0-.06,T.X0+.1,t),am=cl((t-T.X0)/.55);
-  var col='rgba(255,'+Math.round(lerp(118,179,am))+','+Math.round(lerp(38,71,am))+','+al.toFixed(3)+')',so=Math.max(1,S*.016)*d;
-  if(u>=1){g2.save();g2.translate(L.cx-10*k,L.cy-10*k);g2.scale(k,k);g2.shadowColor='rgba(210,98,42,.35)';g2.shadowOffsetY=so;g2.fillStyle=col;icon(g2);g2.fill();g2.restore();return}
-  var QD=[[-1,-1],[1,-1],[1,1],[-1,1]],used=[0,0,0,0];
-  for(var q=0;q<4;q++){var sx=QD[q][0],sy=QD[q][1],tx=L.cx+sx*5.5*k,ty=L.cy+sy*5.5*k,h0=null,j;
-    if(hd)for(j=0;j<hd.length;j++){var H0=hd[j];if(!used[j]&&H0&&isFinite(H0[0])&&((H0[0]<L.cx)===(sx<0))&&((H0[1]<L.cy)===(sy<0))){h0=H0;used[j]=1;break}}
-    if(!h0)h0=[L.cx+sx*S*.95,L.cy+sy*S*.95];
-    var px=lerp(h0[0],tx,u),py=lerp(h0[1],ty,u),sc=lerp(.45,1,ug)*k;
-    if(hot>.02){var gr=S*.5*lerp(.55,1,ug),gw=g2.createRadialGradient(px,py,0,px,py,gr);gw.addColorStop(0,'rgba(255,168,80,'+(.5*hot*al).toFixed(3)+')');
-      gw.addColorStop(.45,'rgba(255,128,40,'+(.18*hot*al).toFixed(3)+')');gw.addColorStop(1,'rgba(255,128,40,0)');g2.fillStyle=gw;g2.fillRect(px-gr,py-gr,gr*2,gr*2)}
-    g2.save();g2.translate(px,py);g2.scale(sc,sc);g2.translate(-(10+sx*5.5),-(10+sy*5.5));g2.beginPath();g2.rect(sx<0?-1:9.97,sy<0?-1:9.97,11.03,11.03);g2.clip();
-    g2.shadowColor='rgba(210,98,42,'+(.35*am).toFixed(3)+')';g2.shadowOffsetY=so;g2.fillStyle=col;icon(g2);g2.fill();g2.restore()}}
+/* логотип (1146): чотири ротори-чверті фавікона вилітають з епіцентру вибуху (ep — його точка на екрані) по діагоналях — уздовж «X» уламків —
+   просто над сценою, поки вона темнішає до тла; складене лого пливе з епіцентру в центр. Гарячі біло-жовті → бурштин #ffb347, жарина в епіцентрі;
+   на темному тлі — м'яке світіння. Після T.X2 — цілий фавікон одним шаром (без швів). */
+function logo2D(g2,w,h,d,t,ep){g2.setTransform(d,0,0,d,0,0);g2.clearRect(0,0,w,h);if(t<T.X0-.06)return;
+  var L=logoBox(w,h),S=L.S,k=S/20,ue=cl((t-T.X0)/(T.X1-T.X0)),sp=eo(ue),sc=lerp(.42,1,eo(ue))*k,ua=ss(T.X1-.14,T.X1+.2,t),cr=lerp(4.75,11,ua),
+      uc=eio((t-T.X0-.08)/(T.X2-T.X0-.08)),hot=1-ss(T.X0+.12,T.X2,t),al=ss(T.X0-.06,T.X0+.08,t),am=cl((t-T.X0-.05)/.6);
+  if(!ep||!isFinite(ep[0])||!isFinite(ep[1]))ep=[L.cx,L.cy];
+  var cx=lerp(ep[0],L.cx,uc),cy=lerp(ep[1],L.cy,uc),col='rgba(255,'+Math.round(lerp(244,179,am))+','+Math.round(lerp(214,71,am))+','+al.toFixed(3)+')';
+  var ug=ss(T.X0-.06,T.X0+.16,t)*(1-ss(T.X1-.1,T.X2,t));
+  if(ug>.01){var gr=S*lerp(.3,.95,eo(ue)),gw=g2.createRadialGradient(cx,cy,0,cx,cy,gr);gw.addColorStop(0,'rgba(255,226,170,'+(.55*ug).toFixed(3)+')');gw.addColorStop(.35,'rgba(255,160,70,'+(.24*ug).toFixed(3)+')');gw.addColorStop(1,'rgba(255,140,50,0)');
+    g2.fillStyle=gw;g2.fillRect(cx-gr,cy-gr,gr*2,gr*2)}
+  g2.shadowColor='rgba(255,150,50,'+(.32*al).toFixed(3)+')';g2.shadowBlur=Math.max(4,S*.1)*d;
+  if(ua>=1&&uc>=1){g2.save();g2.translate(L.cx-10*k,L.cy-10*k);g2.scale(k,k);g2.fillStyle=col;icon(g2);g2.fill();g2.restore();g2.shadowBlur=0;return}
+  var QD=[[-1,-1],[1,-1],[1,1],[-1,1]];
+  for(var q=0;q<4;q++){var sx=QD[q][0],sy=QD[q][1],px=cx+sx*5.5*k*sp,py=cy+sy*5.5*k*sp,rx=10+sx*5.5,ry=10+sy*5.5;
+    if(hot>.02){var g3=S*.3,gq=g2.createRadialGradient(px,py,0,px,py,g3);gq.addColorStop(0,'rgba(255,214,140,'+(.42*hot*al).toFixed(3)+')');gq.addColorStop(1,'rgba(255,150,60,0)');g2.fillStyle=gq;g2.fillRect(px-g3,py-g3,g3*2,g3*2)}
+    g2.save();g2.translate(px,py);g2.scale(sc,sc);g2.translate(-rx,-ry);g2.beginPath();g2.rect(sx<0?-1:9.97,sy<0?-1:9.97,11.03,11.03);g2.clip();
+    g2.beginPath();g2.arc(rx,ry,cr,0,Math.PI*2);g2.clip();                       // спершу лише кільце ротора, далі руки проростають до центру
+    g2.fillStyle=col;icon(g2);g2.fill();g2.restore()}
+  g2.shadowBlur=0}
 
 /* ================================================================== */
 function S3D(cv,ov,opt){opt=opt||{};var THREE=G.THREE,V3=THREE.Vector3;
@@ -125,40 +134,37 @@ function S3D(cv,ov,opt){opt=opt||{};var THREE=G.THREE,V3=THREE.Vector3;
   /* точка влучання — хвіст (втулка гвинта) шахеда в мить TI */
   var M0=new THREE.Matrix4();dmat(TI,M0);var PI_=new V3(0,-.04,-1.86).applyMatrix4(M0);
 
-/* ---------- камера (без тремтіння): ззаду-зверху облітає справа наліво з наїздом; після влучання злітає й дивиться згори ---------- */
-  var MH=new V3(0,0,-1),MS=new V3(-1,0,0);
+/* ---------- камера (без тремтіння): ззаду-зверху облітає справа наліво з наїздом; після влучання погляд переходить на епіцентр і камера
+   лише відʼїжджає назад уздовж лінії погляду (1146: без підйому й без погляду згори — уламки лягають «X» у площині кадру) ---------- */
   var _cF=new V3(),_cR=new V3(),_cP=new V3(),_cA=new V3(),_cQ=new V3(),_cM=new THREE.Matrix4();
   function camPose(t,CP,TGT,UPV){var sA=Math.min(t,TI);dmat(sA,_cM);var e=_cM.elements;_cF.set(e[8],0,e[10]).normalize();_cR.crossVectors(_cF,YUP).normalize();dpos(sA,_cP);
     _cA.copy(_cP).lerp(PI_,eio((t-T.IMP)/.6));
-    var uc=eio(t/1.25),ub=eio((t-1.08)/.52),back=lerp(lerp(14,10.2,uc),9.4,ub),up=lerp(lerp(2.2,3.55,uc),3.2,ub)+.15*Math.sin(t*1.3),rt=lerp(lerp(3.4,-.3,eio(t/1.3)),-.3,ub),lookD=lerp(1.6,2.4,ub);
+    var uc=eio(t/1.25),ub=eio((t-1.08)/.52),back=lerp(lerp(14,10.2,uc),9.4,ub),up=lerp(lerp(2.2,3.55,uc),3.2,ub)+.15*Math.sin(Math.min(t,TI+.4)*1.3),rt=lerp(lerp(3.4,-.3,eio(t/1.3)),-.3,ub),lookD=lerp(1.6,2.4,ub);
     CP.copy(_cA).addScaledVector(_cF,-back).addScaledVector(YUP,up).addScaledVector(_cR,rt);TGT.copy(_cA).addScaledVector(_cF,15).addScaledVector(YUP,-lookD).addScaledVector(_cR,-rt*.8+.4*ub);
-    var u3=eo((t-T.IMP)/.45);if(u3>0){_cQ.copy(CP).sub(PI_);CP.copy(PI_).addScaledVector(_cQ,1+1.6*u3).addScaledVector(YUP,2.5*u3)}
-    var u4=eio((t-T.CR0)/(T.CR1-T.CR0)),fov=lerp(55,52,ub)+5*u3*(1-u4);UPV.copy(YUP);
-    if(u4>0){_cQ.copy(CP).sub(PI_);var d0=_cQ.length(),el0=Math.asin(cl(_cQ.y/d0)),az0=Math.atan2(_cQ.x,_cQ.z),hc=lerp(300,370,eio((t-T.CR1)/1.4));
-      var dd=Math.exp(lerp(Math.log(d0),Math.log(hc),u4)),el=lerp(el0,Math.PI/2-.0005,u4),az=az0*(1-u4);
-      CP.set(PI_.x+dd*Math.cos(el)*Math.sin(az),PI_.y+dd*Math.sin(el),PI_.z+dd*Math.cos(el)*Math.cos(az));TGT.lerp(PI_,u4);
-      var sp4=Math.sin(u4*Math.PI/2),rz=.14*(1-eio((t-(T.CR0+.6))/.75)),cz=Math.cos(rz),sz4=Math.sin(rz),ux=-MH.x*cz-(-MH.z)*sz4,uz=-MH.x*sz4+(-MH.z)*cz;
-      UPV.set(ux*sp4,Math.cos(u4*Math.PI/2),uz*sp4).normalize();if(t>T.CR1)CP.y=PI_.y+hc}
-    return fov}
+    var ul=eio((t-T.IMP)/.7);if(ul>0)TGT.lerp(PI_,ul);
+    var u3=eo((t-T.IMP)/1.15);if(u3>0){_cQ.copy(CP).sub(PI_);CP.copy(PI_).addScaledVector(_cQ,1+1.75*u3)}
+    UPV.copy(YUP);var ui=t-T.IMP;return lerp(55,52,ub)+(ui>0?4*eo(ui/.35)*(1-eio((ui-.35)/1.1)):0)}
 
-/* ---------- FPV-дрон Saltline: до TI тримається в кадрі між камерою й шахедом (нижче й трохи лівіше від центру кадру), з ≈0,2 с
-   поступово, а з ≈0,8 с різко відривається вперед і б'є в хвіст. Положення — функція часу (через базову позу камери), тож seek детермінований. ---------- */
-  var ASP=1,_iC=new V3(),_iT=new V3(),_iU=new V3(),_iV=new V3(),_iW=new V3(),_iX=new V3(),_iY=new V3(),_i1=new V3(),_i2=new V3(),_i3=new V3(),_i4=new V3(),_iM=new THREE.Matrix4();
+/* ---------- дрон-перехоплювач («чайка» Saltline): до TI тримається в кадрі між камерою й шахедом (нижче й трохи лівіше від центру кадру), з ≈0,2 с
+   поступово, а з ≈0,8 с різко відривається вперед і б'є в хвіст. Модель «чайки» — у масштабі 0,52 (≈0,56 м у кільцях; рідна ≈1,1 м),
+   за 4,6 м від камери: у кадрі ≈1,3× від дрона збірки 1145 (так попросили). Положення — функція часу (через базову позу камери), тож seek детермінований. ---------- */
+  var FSC=.52,ASP=1,_iC=new V3(),_iT=new V3(),_iU=new V3(),_iV=new V3(),_iW=new V3(),_iX=new V3(),_iY=new V3(),_i1=new V3(),_i2=new V3(),_i3=new V3(),_i4=new V3(),_iM=new THREE.Matrix4();
   function iw(s){return Math.pow(cl((s-.15)/(TI-.15)),2.3)}
   function ipos(s,o){var fv=camPose(s,_iC,_iT,_iU),vh=Math.atan(Math.tan(fovV(fv,ASP)*Math.PI/360)),hh=Math.atan(Math.tan(vh)*ASP);
     _iV.copy(_iT).sub(_iC).normalize();_iX.crossVectors(_iV,YUP).normalize();_iY.crossVectors(_iX,_iV);
-    var D=3.3,w=iw(s);o.copy(_iC).addScaledVector(_iV,D).addScaledVector(_iY,-D*Math.tan(vh*.74)).addScaledVector(_iX,-D*Math.tan(hh*.36)+.12*Math.sin(s*2.3));
+    var D=4.6,w=iw(s);o.copy(_iC).addScaledVector(_iV,D).addScaledVector(_iY,-D*Math.tan(vh*.74)).addScaledVector(_iX,-D*Math.tan(hh*.36)+.12*Math.sin(s*2.3));
     o.y+=.05*Math.sin(s*3.7+1.1);
     _iW.copy(PI_).sub(dpos(TI,_i4)).add(dpos(s,_i4));                    // хвіст шахеда в мить s
-    o.lerp(_iW,w);o.addScaledVector(_iX,.55*Math.sin(Math.PI*w));return o}
+    o.lerp(_iW,w);o.addScaledVector(_iX,.7*Math.sin(Math.PI*w));return o}
   function ivel(s,o){var h=.004;ipos(s+h,_i1);ipos(s-h,_i2);return o.copy(_i1).sub(_i2).multiplyScalar(1/(2*h))}
   var _jf=new V3(),_jr=new V3(),_ju=new V3(),_ja=new V3(),_jb=new V3();
   function imat(s,m){ivel(s,_jf);var h=.03;ivel(s+h,_ja);ivel(s-h,_jb);_ja.sub(_jb).multiplyScalar(1/(2*h));_jf.normalize();
     _jr.crossVectors(_jf,YUP).normalize();_ju.crossVectors(_jr,_jf);
-    var p=.55,cp=Math.cos(p),sp=Math.sin(p),fx=_jf.x*cp-_ju.x*sp,fy=_jf.y*cp-_ju.y*sp,fz=_jf.z*cp-_ju.z*sp,ux=_ju.x*cp+_jf.x*sp,uy=_ju.y*cp+_jf.y*sp,uz=_ju.z*cp+_jf.z*sp;   // ніс униз ≈32°
+    var p=.42,cp=Math.cos(p),sp=Math.sin(p),fx=_jf.x*cp-_ju.x*sp,fy=_jf.y*cp-_ju.y*sp,fz=_jf.z*cp-_ju.z*sp,ux=_ju.x*cp+_jf.x*sp,uy=_ju.y*cp+_jf.y*sp,uz=_ju.z*cp+_jf.z*sp;   // ніс униз ≈24°
     var bk=Math.max(-.5,Math.min(.5,Math.atan2(_ja.dot(_jr),9.81)*.8)),cb=Math.cos(bk),sb=Math.sin(bk),rx=_jr.x*cb-ux*sb,ry=_jr.y*cb-uy*sb,rz=_jr.z*cb-uz*sb;
     ux=ux*cb+_jr.x*sb;uy=uy*cb+_jr.y*sb;uz=uz*cb+_jr.z*sb;
-    m.set(fx,ux,rx,0,fy,uy,ry,0,fz,uz,rz,0,0,0,0,1);ipos(s,_p);m.setPosition(_p);return m}       // модель: x — уперед, y — угору, z — праворуч
+    var lx=uy*fz-uz*fy,ly=uz*fx-ux*fz,lz=ux*fy-uy*fx,k=FSC;
+    m.set(lx*k,ux*k,fx*k,0,ly*k,uy*k,fy*k,0,lz*k,uz*k,fz*k,0,0,0,0,1);ipos(s,_p);m.setPosition(_p);return m}       // модель «чайки»: z — уперед, y — угору, x = y × z
 
   /* періодичний value-noise 256² (R:16 клітин, G:32, B:64, A:8) */
   function noiseTex(){var N=256,d=new Uint8Array(N*N*4),r=RNG(77),PS=[16,32,64,8],L=PS.map(function(P){var a=new Float32Array(P*P);for(var i=0;i<P*P;i++)a[i]=r();return a});
@@ -186,7 +192,7 @@ function S3D(cv,ov,opt){opt=opt||{};var THREE=G.THREE,V3=THREE.Vector3;
 
   var self={T:T,dur:T.END,TI:TI},W=1,H=1,DPR=1;
   var R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'}),lastT=0;
-  R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.setClearColor(0xefece5,1);R.autoClear=false;
+  R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.setClearColor(0x0b0d0f,1);R.autoClear=false;
   var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.4,170000);
   var oscene=new THREE.Scene(),ocam=new THREE.OrthographicCamera(-1,1,1,-1,0,10);ocam.position.z=1;
   var g2=ov?ov.getContext('2d'):null;
@@ -273,31 +279,76 @@ function S3D(cv,ov,opt){opt=opt||{};var THREE=G.THREE,V3=THREE.Vector3;
     drone.parts[0].grp.add(piv);drone.prop=piv;drone.blade=pm;drone.disc=disc;drone.ok=true;
     R.compile(scene,cam);return self});
 
-  /* --- FPV-дрон Saltline — за рецептом гри (saltFlyInit): ті самі розміри й матеріали (кольори пресетів Saltline у sRGB) --- */
-  var fpv=new THREE.Group(),fprops=[];fpv.matrixAutoUpdate=false;(function(){
-    function M(hex,r,m,o){var mt=new THREE.MeshStandardMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),roughness:r,metalness:m,envMap:env});if(o)for(var k in o)mt[k]=o[k];return mt}
-    var wc=mkCanvas(64,64),wg=wc.getContext('2d');wg.fillStyle='#242629';wg.fillRect(0,0,64,64);for(var y=0;y<8;y++)for(var x=0;x<8;x++){wg.fillStyle=(x+y)%2?'#1a1c1e':'#2c2f33';wg.fillRect(x*8,y*8+((x%2)?4:0),8,4)}
-    var wt=new THREE.CanvasTexture(wc);wt.encoding=THREE.sRGBEncoding;wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.repeat.set(6,2);
-    var carbon=M(0xffffff,.42,.25,{map:wt}),anod=M(0x121416,.45,.9),alu=M(0xc4c8cb,.3,1),pb=M(0x17181a,.6,0),tan=M(0x6f6048,.62,0),grn=M(0x2c5a44,.55,.1),stl=M(0x3d4146,.42,.8);
-    var pc=mkCanvas(128,128),pg=pc.getContext('2d');pg.translate(64,64);for(var q=0;q<2;q++){pg.save();pg.rotate(q*Math.PI);var bg=pg.createLinearGradient(0,0,0,-64);
-      bg.addColorStop(0,'rgba(20,20,20,.9)');bg.addColorStop(1,'rgba(20,20,20,.25)');pg.fillStyle=bg;pg.beginPath();pg.moveTo(0,0);pg.arc(0,0,63,-Math.PI/2-.55,-Math.PI/2+.12);pg.closePath();pg.fill();pg.restore()}
-    var ptx=new THREE.CanvasTexture(pc);
-    var propM=new THREE.MeshStandardMaterial({color:0x2a2a2a,map:ptx,transparent:true,opacity:.42,roughness:.4,depthWrite:false});
-    function add(geo,mat,x,y,z,rx,ry,rz){var o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);if(rx)o.rotation.x=rx;if(ry)o.rotation.y=ry;if(rz)o.rotation.z=rz;o.frustumCulled=false;fpv.add(o);return o}
-    [.785,2.356,3.927,5.498].forEach(function(a){var c=Math.cos(a),s=Math.sin(a);
-      add(new THREE.BoxGeometry(.21,.008,.028),carbon,c*.1,0,s*.1,0,-a);
-      add(new THREE.CylinderGeometry(.017,.019,.024,18),anod,c*.2,.016,s*.2);
-      add(new THREE.CylinderGeometry(.006,.006,.012,10),alu,c*.2,.034,s*.2);
-      var p=add(new THREE.CylinderGeometry(.09,.09,.003,28),propM,c*.2,.04,s*.2);p.renderOrder=4;fprops.push(p)});
-    add(new THREE.BoxGeometry(.2,.006,.05),carbon,0,.004,0);add(new THREE.BoxGeometry(.2,.006,.05),carbon,0,.034,0);
-    add(new THREE.BoxGeometry(.036,.024,.036),pb,0,.019,0);
-    var cp=[],r=.021,hl=.05,i;for(i=0;i<=6;i++){var a=-Math.PI/2+i/6*Math.PI/2;cp.push(new THREE.Vector2(Math.max(1e-4,r*Math.cos(a)),-hl+r*Math.sin(a)))}
-    for(i=0;i<=6;i++){a=i/6*Math.PI/2;cp.push(new THREE.Vector2(Math.max(1e-4,r*Math.cos(a)),hl+r*Math.sin(a)))}
-    add(new THREE.LatheGeometry(cp,12),tan,0,.06,0,0,0,Math.PI/2);                          // батарея (капсула .021×.1, як CapsuleGeometry у грі)
-    add(new THREE.BoxGeometry(.024,.024,.03),anod,.105,.022,0);
-    add(new THREE.CylinderGeometry(.0025,.0025,.12,6),pb,-.1,.09,0);
-    add(new THREE.CylinderGeometry(.034,.034,.2,18),grn,0,-.045,0,0,0,Math.PI/2);
-    add(new THREE.ConeGeometry(.034,.1,18),stl,.15,-.045,0,0,0,-Math.PI/2);
+  /* --- «чайка» — дрон оригінального Saltline (WS у assets/saltline.js; 1146: «той, що з кільцями на двигунах»): біла броня з помаранчевим,
+     чотири гвинти в кільцях-тунелях на трьох розтяжках, камера-куля на підвісі з лінзою й лампою, двостволка, строби (червоні, зелені, білий).
+     Ті самі розміри, кольорові множники й «підсвітка згори» вершин, що в Saltline; броня й метал — заміна пресетів armor_white / gunmetal для r128.
+     Напис «G-…» не беремо (правило: без написів на моделях); конус світла від лампи — теж (удень не видно). --- */
+  var fpv=new THREE.Group(),frot=[];fpv.matrixAutoUpdate=false;(function(){
+    var AL=Math.PI/2,_mm=new THREE.Matrix4(),_qq=new THREE.Quaternion(),_ee=new THREE.Euler(),_pv=new V3(),_sv=new V3(),_up=new V3(0,1,0);
+    function XE(g,x,y,z,rx,ry,rz,sc){_ee.set(rx||0,ry||0,rz||0);_qq.setFromEuler(_ee);_pv.set(x,y,z);if(sc==null)sc=1;if(typeof sc==='number')_sv.set(sc,sc,sc);else _sv.set(sc[0],sc[1],sc[2]);_mm.compose(_pv,_qq,_sv);g.applyMatrix4(_mm);return g}
+    function VT(a,b,h,n){return new THREE.CylinderGeometry(a,b,h,n||16,1)}
+    function MS(a,b,h,n){return VT(a,b,h,n||12)}
+    function UO(a,b,h,n){return VT(a,b,h,n||12).rotateZ(-AL)}
+    function KI(a,b,h,n){return VT(a,b,h,n||12).rotateX(AL)}
+    function UA(r,w,h,sx,sy,sz){var g=new THREE.SphereGeometry(r,w||14,h||10);g.scale(sx||1,sy||1,sz||1);return g}
+    function TT(w,h,d,r){r=Math.min(r==null?.008:r,w/2-1e-4,h/2-1e-4,d/2-1e-4);var g=new THREE.BoxGeometry(w,h,d,3,3,3),P=g.attributes.position,N=g.attributes.normal,c=w/2,u=h/2,f=d/2,v=new V3();   // заокруглений брусок (Ei Saltline)
+      function H(q,dd){var m=Math.abs(q),x=Math.sign(q);return m>dd-1e-5?x*dd:x*(dd-r)}
+      for(var i=0;i<P.count;i++){var X=H(P.getX(i),c),Y=H(P.getY(i),u),Z=H(P.getZ(i),f),qx=Math.max(-(c-r),Math.min(c-r,X)),qy=Math.max(-(u-r),Math.min(u-r,Y)),qz=Math.max(-(f-r),Math.min(f-r,Z));
+        v.set(X-qx,Y-qy,Z-qz);if(v.lengthSq()>1e-10){v.normalize();if((Math.abs(X)>c-1e-5?1:0)+(Math.abs(Y)>u-1e-5?1:0)+(Math.abs(Z)>f-1e-5?1:0)>=2){X=qx+v.x*r;Y=qy+v.y*r;Z=qz+v.z*r;N.setXYZ(i,v.x,v.y,v.z)}}
+        P.setXYZ(i,X,Y,Z)}return g}
+    function BN(pts,r,seg,closed,ten){var P=pts.map(function(q){return new V3(q[0],q[1],q[2])}),cu=new THREE.CatmullRomCurve3(P,!!closed,'catmullrom',ten||0),L=cu.getLength(),n=Math.max(2,Math.ceil(L/Math.max(.08,(r||.03)*3)));
+      return new THREE.TubeGeometry(cu,Math.min(n,400),r||.03,seg||8,!!closed)}
+    function VH(a,b,r1,r2,n){var A=new V3(a[0],a[1],a[2]),B=new V3(b[0],b[1],b[2]),g=VT(r2==null?r1:r2,r1,A.distanceTo(B),n||8);_qq.setFromUnitVectors(_up,B.clone().sub(A).normalize());_mm.compose(A.clone().add(B).multiplyScalar(.5),_qq,new V3(1,1,1));return g.applyMatrix4(_mm)}
+    function JY(x,y,z){return XE(MS(.0075,.0075,.006,6),x,y,z)}
+    var SH=[],ME=[],GL=[],LE=[];
+    function A_(arr,g,col,off,shade){if(off)g.translate(off[0],off[1],off[2]);arr.push([g,col,shade!==false])}
+    function mk(L,mat){var nv=0,i,k,gs=L.map(function(e){var g=e[0].index?e[0].toNonIndexed():e[0];nv+=g.attributes.position.count;return g});
+      var P=new Float32Array(nv*3),N=new Float32Array(nv*3),C=new Float32Array(nv*3),o=0;
+      for(i=0;i<gs.length;i++){var g=gs[i],pa=g.attributes.position,na=g.attributes.normal,col=L[i][1],sh=L[i][2];
+        for(k=0;k<pa.count;k++){var j=(o+k)*3,dd=sh?.74+.26*(na.getY(k)*.5+.5):1;P[j]=pa.getX(k);P[j+1]=pa.getY(k);P[j+2]=pa.getZ(k);N[j]=na.getX(k);N[j+1]=na.getY(k);N[j+2]=na.getZ(k);C[j]=col[0]*dd;C[j+1]=col[1]*dd;C[j+2]=col[2]*dd}o+=pa.count}
+      var G2=new THREE.BufferGeometry();G2.setAttribute('position',new THREE.BufferAttribute(P,3));G2.setAttribute('normal',new THREE.BufferAttribute(N,3));G2.setAttribute('color',new THREE.BufferAttribute(C,3));
+      var me=new THREE.Mesh(G2,mat);me.frustumCulled=false;return me}
+    var mShell=new THREE.MeshStandardMaterial({color:new THREE.Color(0xaeb5b8).convertSRGBToLinear(),roughness:.5,metalness:.05,vertexColors:true,envMap:env}),
+        mMetal=new THREE.MeshStandardMaterial({color:new THREE.Color(0x2a2d31).convertSRGBToLinear(),roughness:.36,metalness:.85,vertexColors:true,envMap:env}),
+        mGlow=new THREE.MeshBasicMaterial({vertexColors:true}),mLens=new THREE.MeshBasicMaterial({color:new THREE.Color(0xffa040).convertSRGBToLinear().multiplyScalar(6)}),
+        mDisc=new THREE.MeshBasicMaterial({color:0x0c0e0f,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide});
+    var Bs=[1.15,1.15,1.15],Hs=[1,.34,.08],oc=[.1,.11,.12],F5=[.95,.96,.97],rl=[.035,.035,.038],V1=[1,.7,.07],k0=[.45,.46,.48],Bn=[2.4,2.5,2.6],Os=[1,1,1];
+    var R5=[[.33,.035,.3],[-.33,.035,.3],[.33,.035,-.3],[-.33,.035,-.3]],GY=[0,-.095,.275],BA=[0,-.167,.275],LA=[0,-.233,.3],GU=[0,-.085,-.1];
+    A_(SH,XE(UA(1,20,12,.118,.074,.27),0,.02,0),Bs);
+    A_(SH,XE(VT(1,.9,1,20),0,.02,.165,AL,0,0,[.094,.05,.06]),Hs);
+    A_(SH,XE(VT(1,1,1,20),0,.02,-.02,AL,0,0,[.121,.012,.0765]),oc);
+    A_(SH,XE(TT(.118,.014,.2,.005),0,.089,-.03),F5);A_(SH,XE(TT(.03,.006,.2,.002),0,.0975,-.03),Hs);
+    [-.05,.05].forEach(function(l){[-.12,.06].forEach(function(c){A_(ME,JY(l,.097,c),Bn)})});
+    A_(ME,XE(TT(.175,.06,.37,.016),0,-.035,-.005),k0);A_(ME,XE(TT(.12,.075,.11,.014),0,.005,-.265),Os);A_(SH,XE(TT(.124,.02,.03,.005),0,.03,-.3),Hs);
+    A_(GL,XE(TT(.05,.006,.003,.001),0,0,-.321),[.3,1.6,.4],null,false);
+    [1,-1].forEach(function(l){for(var c=0;c<4;c++)A_(ME,XE(TT(.004,.01,.06,.001),l*.0885,-.045+c*.016,-.06),[.2,.2,.2]);
+      A_(ME,BN([[l*.075,-.055,.13],[l*.135,-.175,.16],[l*.135,-.192,.11],[l*.135,-.192,-.14],[l*.135,-.175,-.19],[l*.075,-.055,-.15]],.0085,6,false,.5),Bn);
+      [.07,-.1].forEach(function(c){A_(SH,XE(KI(.0135,.0135,.07,8),l*.135,-.192,c),rl)});
+      A_(ME,VH([l*.04,.07,-.17],[l*.085,.37,-.27],.004,.002,5),k0);A_(ME,XE(MS(.008,.01,.025,6),l*.04,.078,-.17),Bn)});
+    A_(ME,XE(MS(.007,.007,.04,6),0,.105,.1),Bn);A_(SH,XE(MS(.034,.036,.018,14),0,.132,.1),Bs);A_(ME,XE(TT(.07,.03,.09,.008),0,-.075,.235),Os);
+    var duct=new THREE.LatheGeometry([[.176,-.036],[.196,-.032],[.206,0],[.202,.03],[.19,.04],[.178,.032],[.173,0],[.176,-.036]].map(function(e){return new THREE.Vector2(e[0],e[1])}),28);
+    for(var l=0;l<4;l++){var c=R5[l][0],u=R5[l][1],f=R5[l][2],h=Math.sign(c),p=Math.sign(f),m,x;
+      A_(ME,VH([h*.07,0,p*.09],[c,u-.05,f],.017,.015,8),k0);
+      A_(SH,XE(TT(.07,.045,.07,.014),h*.085,0,p*.1,0,h*p*.74,0),Bs);
+      A_(SH,BN([[h*.09,.02,p*.12],[h*.18,.012,p*.19],[c-h*.05,u-.03,f-p*.04]],.005,5),rl);
+      A_(ME,XE(MS(.04,.03,.075,12),c,u-.05,f),k0);A_(ME,XE(MS(.042,.042,.012,12),c,u-.02,f),Bn);
+      A_(SH,XE(duct.clone(),c,u,f),Bs);A_(SH,XE(new THREE.TorusGeometry(.196,.0085,6,28),c,u+.036,f,AL,0,0),Hs);
+      for(m=0;m<3;m++){x=m*2.094+.5+l;A_(ME,XE(TT(.145,.007,.016,.002),c+Math.cos(x)*.105,u-.022,f-Math.sin(x)*.105,0,x,0),k0)}
+      for(m=-1;m<=1;m++){x=Math.atan2(p,h)+m*.2;A_(SH,XE(TT(.012,.05,.036,.003),c+Math.cos(x)*.205,u,f+Math.sin(x)*.205,0,-x,0),m===0?oc:V1)}
+      var RS=[],RM=[];                                                                      // гвинт (крутиться): у власних координатах
+      RM.push([XE(MS(.017,.02,.03,8),0,-.002,0),Bn,true]);RM.push([XE(TT(.158,.0035,.03,.001),.088,.008,0,.22,0,0),k0,true]);RM.push([XE(TT(.158,.0035,.03,.001),-.088,.008,0,-.22,0,0),k0,true]);
+      RS.push([XE(TT(.02,.004,.031,.001),.158,.008,0,.22,0,0),V1,true]);RS.push([XE(TT(.02,.004,.031,.001),-.158,.008,0,-.22,0,0),V1,true]);
+      var rg=new THREE.Group();rg.position.set(c,u,f);rg.add(mk(RS,mShell));rg.add(mk(RM,mMetal));fpv.add(rg);frot.push(rg);
+      var dg=new THREE.RingGeometry(.03,.168,24,1);dg.rotateX(-AL);var dm=new THREE.Mesh(XE(dg,c,u+.008,f),mDisc);dm.renderOrder=4;dm.frustumCulled=false;fpv.add(dm)}
+    A_(GL,XE(UA(.012,8,6),.33+.215,.035,.3),[10,.4,.2],null,false);A_(GL,XE(UA(.012,8,6),.33+.215,.035,-.3),[10,.4,.2],null,false);
+    A_(GL,XE(UA(.012,8,6),-.33-.215,.035,.3),[.3,9,1],null,false);A_(GL,XE(UA(.012,8,6),-.33-.215,.035,-.3),[.3,9,1],null,false);A_(GL,XE(UA(.011,8,6),0,.05,-.325),[9,9,9],null,false);
+    A_(ME,XE(MS(.036,.036,.014,12),0,-.004,0),k0,GY);A_(ME,XE(TT(.156,.01,.03,.003),0,-.014,0),Os,GY);[1,-1].forEach(function(l){A_(ME,XE(TT(.009,.075,.03,.003),l*.0735,-.05,0),Os,GY)});
+    A_(ME,XE(UA(.06,18,12),0,0,0),k0,BA);A_(ME,XE(UO(.013,.013,.142,8),0,0,0),Bn,BA);A_(ME,XE(KI(.031,.036,.03,14),0,.004,.048),Os,BA);A_(LE,XE(KI(.025,.025,.004,14),0,.004,.0645),[1,1,1],BA,false);
+    A_(ME,XE(KI(.012,.012,.01,8),.03,.036,.04),[.1,.12,.2],BA);A_(ME,XE(KI(.019,.023,.045,10),0,-.066,.003),k0,BA);A_(GL,XE(KI(.016,.016,.003,10),0,0,.001),[11,9.8,7.6],LA,false);
+    A_(ME,XE(TT(.05,.03,.05,.006),0,.012,0),Os,GU);A_(ME,XE(UO(.012,.012,.07,8),0,-.005,0),Bn,GU);A_(ME,XE(TT(.052,.046,.13,.008),0,-.032,0),Os,GU);A_(SH,XE(TT(.054,.012,.05,.003),0,-.02,-.03),Hs,GU);
+    [-.014,.014].forEach(function(l){A_(ME,XE(KI(.0085,.0085,.2,8),l,-.032,.16),k0,GU);A_(ME,XE(KI(.012,.012,.03,8),l,-.032,.255),Os,GU)});
+    A_(ME,XE(TT(.045,.012,.012,.002),0,-.032,.2),Bn,GU);A_(ME,XE(TT(.03,.05,.05,.006),.04,-.035,-.02),k0,GU);
+    fpv.add(mk(SH,mShell));fpv.add(mk(ME,mMetal));fpv.add(mk(GL,mGlow));fpv.add(mk(LE,mLens));
     fpv.visible=false;scene.add(fpv)})();
 
   /* --- стрічки-шлейфи (камерно-орієнтовані, обʼємне освітлення труби) --- */
@@ -359,11 +410,14 @@ function S3D(cv,ov,opt){opt=opt||{};var THREE=G.THREE,V3=THREE.Vector3;
   /* --- детерміновані набори частинок вибуху; уламки — чотирма пучками по діагоналях: згори лягають хрестом «X» --- */
   var rr=RNG(4242),EX={fb:[],sm:[],fr:[],db:[],wisp:[]};
   function rsph(o,r){var u=rr()*2-1,a=rr()*Math.PI*2,s=Math.sqrt(1-u*u);o.set(s*Math.cos(a),u,s*Math.sin(a)).multiplyScalar(r);return o}
-  var FBV=new V3(0,1.5,6);   // дрейф вогняної кулі (повітря «здуває» її назад, шахед летить далі)
-  for(var i=0;i<28;i++){var d=rsph(new V3(),1);EX.fb.push({t0:TI+rr()*.01,p:d.clone().multiplyScalar(.5+rr()*.7),v:d.clone().multiplyScalar(5+rr()*15),k:3.5+rr()*2.5,s0:.8+rr()*.9,s1:3.2+rr()*3.2,cool:.22+rr()*.35,rot:rr()*6.3,rv:(rr()-.5)*1.5,vr:(rr()*4)|0})}
-  for(i=0;i<16;i++){d=rsph(new V3(),1);EX.fb.push({t0:TI+.025+rr()*.02,p:d.clone().multiplyScalar(1.5).add(new V3(-1.2,.6,-1.5)),v:d.clone().multiplyScalar(4+rr()*8),k:2.5,s0:1.4,s1:4.5+rr()*3.5,cool:.3+rr()*.3,rot:rr()*6.3,rv:(rr()-.5),vr:(rr()*4)|0})}
-  for(i=0;i<44;i++){d=rsph(new V3(),1);EX.sm.push({t0:TI+.012+rr()*.08,p:d.clone().multiplyScalar(.8+rr()*1.6),v:d.clone().multiplyScalar(3+rr()*8),k:1.6+rr(),s0:2.2,s1:6.5+rr()*6,rot:rr()*6.3,rv:(rr()-.5)*.6,vr:(rr()*4)|0,al:.7+rr()*.25,gr:.05+rr()*.07})}
-  for(var b=0;b<4;b++){var th=Math.PI/4+b*Math.PI/2,bd=new V3().addScaledVector(MH,Math.cos(th)).addScaledVector(MS,Math.sin(th)).setY(.16).normalize();
+  var FBV=new V3(0,1.2,-3);   // дрейф вогняної кулі: трохи вперед (інерція шахеда) і вгору; хрест уламків дрейфує разом із нею
+  /* 1146: «X» — у площині кадру: чотири пучки по діагоналях екрана (права/верх камери після відʼїзду), без падіння; довжина пучків — від поля зору (KX) */
+  var XR=new V3(),XU=new V3(),KX=.08;(function(){var c=new V3(),g=new V3(),u=new V3();camPose(TI+.9,c,g,u);var v=g.sub(c).normalize();XR.crossVectors(v,YUP).normalize();XU.crossVectors(XR,v).normalize()})();
+  function calcKX(){var c=new V3(),g=new V3(),u=new V3(),fv=camPose(T.X1,c,g,u),vh=Math.atan(Math.tan(fovV(fv,ASP)*Math.PI/360)),hh=Math.atan(Math.tan(vh)*ASP);KX=c.distanceTo(PI_)*Math.tan(Math.min(vh,hh))*1.3/88}
+  for(var i=0;i<28;i++){var d=rsph(new V3(),1);EX.fb.push({t0:TI+rr()*.01,p:d.clone().multiplyScalar(.35+rr()*.5),v:d.clone().multiplyScalar(3.5+rr()*10),k:3.5+rr()*2.5,s0:.55+rr()*.6,s1:2.0+rr()*2.0,cool:.22+rr()*.35,rot:rr()*6.3,rv:(rr()-.5)*1.5,vr:(rr()*4)|0})}
+  for(i=0;i<16;i++){d=rsph(new V3(),1);EX.fb.push({t0:TI+.025+rr()*.02,p:d.clone().multiplyScalar(1.0).add(new V3(-.8,.4,-1.0)),v:d.clone().multiplyScalar(3+rr()*5.5),k:2.5,s0:.9,s1:2.8+rr()*2.2,cool:.3+rr()*.3,rot:rr()*6.3,rv:(rr()-.5),vr:(rr()*4)|0})}
+  for(i=0;i<44;i++){d=rsph(new V3(),1);EX.sm.push({t0:TI+.012+rr()*.08,p:d.clone().multiplyScalar(.6+rr()*1.1),v:d.clone().multiplyScalar(2.2+rr()*5.5),k:1.6+rr(),s0:1.6,s1:4.4+rr()*4,rot:rr()*6.3,rv:(rr()-.5)*.6,vr:(rr()*4)|0,al:.7+rr()*.25,gr:.05+rr()*.07})}
+  for(var b=0;b<4;b++){var th=Math.PI/4+b*Math.PI/2,bd=new V3().addScaledVector(XR,Math.cos(th)).addScaledVector(XU,Math.sin(th)).normalize();
     for(var j=0;j<13;j++){var dir=bd.clone().add(rsph(new V3(),.09*(.4+rr()))).normalize();EX.fr.push({b:b,dir:dir,v0:215+rr()*95,k:2.4+rr()*.9,hot:.08+rr()*.16,w:.18+rr()*.25,big:j%4===0,tr:true})}}
   for(i=0;i<30;i++){EX.fr.push({b:-1,dir:rsph(new V3(),1).normalize(),v0:120+rr()*160,k:3+rr(),hot:.06+rr()*.12,w:.1,big:false,tr:false})}
   for(i=0;i<NDEB;i++){d=rsph(new V3(),1);EX.db.push({v:d.multiplyScalar(14+rr()*34).add(new V3(0,0,-VD*.6)).add(new V3((rr()-.5)*20,4,0)),k:.9+rr()*.6,sz:.07+rr()*.25,ax:rsph(new V3(),1).normalize(),w:6+rr()*14})}
@@ -379,12 +433,12 @@ function S3D(cv,ov,opt){opt=opt||{};var THREE=G.THREE,V3=THREE.Vector3;
     _v.copy(c).applyMatrix4(M0);_v.x+=dragX(P.v.x,P.k,dt);_v.y+=dragX(P.v.y,P.k,dt)-4.9*dt*dt*.8;_v.z+=dragX(P.v.z,P.k,dt);
     _q.setFromAxisAngle(P.ax,P.w*dt*(1-Math.exp(-dt*3))+P.w*.15*dt);_m.makeRotationFromQuaternion(_q).multiply(_R0);
     _m2.makeTranslation(-c.x,-c.y,-c.z);out.copy(_m).multiply(_m2);var e=out.elements;e[12]+=_v.x;e[13]+=_v.y;e[14]+=_v.z;return out}
-  function fragPos(F,dt,o){var x=dragX(F.v0,F.k,dt);o.copy(PI_).addScaledVector(F.dir,x);o.y-=2*dt*dt;o.addScaledVector(FBV,Math.min(dt,.5)*.4);return o}
+  function fragPos(F,dt,o){var bb=F.b>=0,x=dragX(F.v0,F.k,dt)*(bb?KX:1);o.copy(PI_).addScaledVector(F.dir,x);if(!bb)o.y-=2*dt*dt;o.addScaledVector(FBV,bb?dt:Math.min(dt,.5)*.4);return o}
 
   /* --- пост: проявлення / закриття у світле тло, спалах, легка віньєтка, зерно (один повноекранний прохід) --- */
   var post=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
     blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
-    uniforms:{uFade:{value:0},uIris:{value:0},uFlash:{value:0},uVig:{value:.2},uSeed:{value:0},uAsp:{value:1},uBg:{value:new THREE.Color(0xefece5).convertSRGBToLinear()}},
+    uniforms:{uFade:{value:0},uIris:{value:0},uFlash:{value:0},uVig:{value:.2},uSeed:{value:0},uAsp:{value:1},uBg:{value:new THREE.Color(0x0b0d0f).convertSRGBToLinear()}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
     fragmentShader:'uniform float uFade;uniform float uIris;uniform float uFlash;uniform float uVig;uniform float uSeed;uniform float uAsp;uniform vec3 uBg;varying vec2 vUv;'+
       'float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uSeed)*43758.5453);}'+
@@ -396,7 +450,7 @@ function S3D(cv,ov,opt){opt=opt||{};var THREE=G.THREE,V3=THREE.Vector3;
 
   /* --- розмір --- */
   function resize(w,h,dpr){W=w;H=h;DPR=dpr;R.setPixelRatio(dpr);R.setSize(w,h,false);if(ov){ov.width=R.domElement.width;ov.height=R.domElement.height}
-    var asp=R.domElement.width/Math.max(1,R.domElement.height);ASP=asp;cam.aspect=asp;cam.updateProjectionMatrix();post.material.uniforms.uAsp.value=asp;R.clear()}
+    var asp=R.domElement.width/Math.max(1,R.domElement.height);ASP=asp;calcKX();cam.aspect=asp;cam.updateProjectionMatrix();post.material.uniforms.uAsp.value=asp;R.clear()}
   self.resize=resize;
 
   /* ================= кадр ================= */
@@ -407,14 +461,14 @@ function S3D(cv,ov,opt){opt=opt||{};var THREE=G.THREE,V3=THREE.Vector3;
       var ang=s*2*Math.PI*6.2;if(aft)ang=TI*2*Math.PI*6.2+(1-Math.exp(-dt*2.2))/2.2*2*Math.PI*6.2;drone.blade.rotation.z=ang;
       drone.disc.material.opacity=ss(.15,.8,aft?Math.exp(-dt*2.2):1)}
     /* --- камера: базова поза + тремтіння «з рук» і від вибуху --- */
-    var fov=camPose(t,CP,TGT,UPV),u4=eio((t-T.CR0)/(T.CR1-T.CR0)),ub=eio((t-1.08)/.52);
+    var fov=camPose(t,CP,TGT,UPV),ub=eio((t-1.08)/.52),ur=1-ss(TI,TI+.8,t);
     var shk=.012+.25*Math.exp(-Math.max(0,t-T.IMP)*5)*(t>T.IMP?1:0),dist=CP.distanceTo(TGT);
     TGT.x+=(Math.sin(t*1.7)*.6+Math.sin(t*3.1+1)*.3+(t>T.IMP?Math.sin(t*41)*.5+Math.sin(t*57+2)*.4:0))*shk*dist*.1;
     TGT.y+=(Math.sin(t*2.3+.5)*.5+(t>T.IMP?Math.sin(t*47+1)*.5:0))*shk*dist*.1;
-    cam.position.copy(CP);cam.up.copy(UPV);cam.lookAt(TGT);cam.rotateZ((.02*Math.sin(t*.7)-.035*ub)*(1-u4));cam.fov=fovV(fov,cam.aspect);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    cam.position.copy(CP);cam.up.copy(UPV);cam.lookAt(TGT);cam.rotateZ((.02*Math.sin(t*.7)-.035*ub)*ur);cam.fov=fovV(fov,cam.aspect);cam.updateProjectionMatrix();cam.updateMatrixWorld();
     sky.position.copy(cam.position);
     /* --- FPV-дрон --- */
-    var iv=s<TI;fpv.visible=iv;if(iv){imat(s,fpv.matrix);fpv.matrixWorldNeedsUpdate=true;for(i=0;i<4;i++)fprops[i].rotation.y=s*(i%2?-1:1)*317+i*1.7}
+    var iv=s<TI;fpv.visible=iv;if(iv){imat(s,fpv.matrix);fpv.matrixWorldNeedsUpdate=true;for(i=0;i<4;i++)frot[i].rotation.y=s*(i===0||i===3?-1:1)*263+i*1.7}
     /* --- шлейфи (лише після влучання: дим фюзеляжу й крил, сірі смуги уламків) --- */
     RB.begin();SM.begin();FI.begin();
     if(aft){
@@ -422,8 +476,8 @@ function S3D(cv,ov,opt){opt=opt||{};var THREE=G.THREE,V3=THREE.Vector3;
         o.x=_v.x;o.y=_v.y;o.z=_v.z;o.w=.7+5.5*(1-Math.exp(-age*1.2))+1.0*age;o.a=.88*Math.exp(-age*.2)*ss(0,.015,se-TI+.001);o.u=se*60;o.r=o.g=o.b=.06;o.e=.3*Math.exp(-age*12)});
       [1,2].forEach(function(pi){RB.strip(22,function(k,o){var u=k/21,se=TI+(1-Math.pow(1-u,1.4))*dt,age=s-se;pieceMat(pi,se,tmpM);_v.set(pi===1?-.9:.9,0,-.3).applyMatrix4(tmpM);_v.y+=age*.8;
         o.x=_v.x;o.y=_v.y;o.z=_v.z;o.w=.25+2.2*(1-Math.exp(-age*1.2));o.a=.45*Math.exp(-age*.45);o.u=se*40+pi*7;o.r=o.g=o.b=.3;o.e=.3*Math.exp(-age*12)})});
-      for(var fi=0;fi<EX.fr.length;fi++){if(!EX.fr[fi].tr)continue;(function(Fr,fi){RB.strip(12,function(k,o){var u=k/11,se=TI+u*dt,age=s-se;fragPos(Fr,se-TI,_v);_v.y+=age*.5;
-        o.x=_v.x;o.y=_v.y;o.z=_v.z;o.w=Fr.w*.7+(Fr.big?2.3:1.6)*(1-Math.exp(-age*1.0));o.a=(Fr.big?.62:.48)*Math.exp(-age*.3)*ss(0,.004,se-TI)*ss(0,.02,age);o.u=dragX(Fr.v0,Fr.k,se-TI)+fi*13;o.r=o.g=o.b=Fr.big?.11:.15;o.e=.12*Math.exp(-(se-TI)/Fr.hot)})})(EX.fr[fi],fi)}
+      for(var fi=0;fi<EX.fr.length;fi++){if(!EX.fr[fi].tr)continue;(function(Fr,fi){RB.strip(12,function(k,o){var u=k/11,se=TI+u*dt,age=s-se;fragPos(Fr,se-TI,_v);_v.y+=age*.5*KX;
+        o.x=_v.x;o.y=_v.y;o.z=_v.z;o.w=(Fr.w*.7+(Fr.big?2.3:1.6)*(1-Math.exp(-age*1.0)))*KX*2.7;o.a=(Fr.big?.78:.62)*Math.exp(-age*.3)*ss(0,.004,se-TI)*ss(0,.02,age);o.u=dragX(Fr.v0,Fr.k,se-TI)*KX*6+fi*13;o.r=o.g=o.b=Fr.big?.07:.1;o.e=.12*Math.exp(-(se-TI)/Fr.hot)})})(EX.fr[fi],fi)}
     }
     RB.end();
     /* --- клуби --- */
@@ -446,13 +500,12 @@ function S3D(cv,ov,opt){opt=opt||{};var THREE=G.THREE,V3=THREE.Vector3;
     var shA=aft&&dt<.06?Math.pow(1-dt/.06,1.6)*.1:0;shock.visible=shA>0;shock.position.copy(PI_);shock.scale.setScalar(2+330*dt);shock.material.uniforms.uA.value=shA;
     boomL.position.copy(PI_);boomL.intensity=aft?(70*Math.exp(-dt/.05)+16*Math.exp(-dt/.4)):0;
     /* --- пост: проявлення, спалах, закриття у світле тло --- */
-    var pu=post.material.uniforms,fin=1-ss(0,.4,t);pu.uFade.value=Math.max(fin,ss(T.F0+.3,T.F1,t));pu.uIris.value=.45*ss(T.CR1-.3,T.CR1+.06,t)+.55*ss(T.F0-.1,T.F1-.15,t);pu.uFlash.value=aft?Math.exp(-dt/.05)*.12:0;pu.uSeed.value=(t*30|0)%97;
+    var pu=post.material.uniforms,fin=1-ss(0,.4,t);pu.uFade.value=Math.max(fin,ss(T.F0+.35,T.F1,t));pu.uIris.value=ss(T.F0-.05,T.F1-.1,t);pu.uFlash.value=aft?Math.exp(-dt/.05)*.12:0;pu.uSeed.value=(t*30|0)%97;
     /* --- рендер --- */
     R.clear();R.render(scene,cam);R.render(oscene,ocam);
-    /* --- 2D: логотип із чотирьох чвертей — стартують із кінців пучків уламків --- */
-    var HD=null;if(aft&&t>T.X0-.1&&t<T.X2){HD=[];for(var q=0;q<4;q++){_hv.set(0,0,0);var nb=0;for(var f2=0;f2<EX.fr.length;f2++){var F2=EX.fr[f2];if(F2.b!==q)continue;fragPos(F2,dt,_v);_hv.add(_v);nb++}
-      _hv.multiplyScalar(1/Math.max(1,nb)).project(cam);HD.push([(_hv.x*.5+.5)*W,(-_hv.y*.5+.5)*H])}}
-    if(g2)logo2D(g2,W,H,DPR,t,HD);
+    /* --- 2D: логотип — ротори вилітають з епіцентру над сценою --- */
+    var EP=null;if(aft&&t>T.X0-.1&&t<T.X2+.05){_hv.copy(PI_).addScaledVector(FBV,dt).project(cam);EP=[(_hv.x*.5+.5)*W,(-_hv.y*.5+.5)*H]}
+    if(g2)logo2D(g2,W,H,DPR,t,EP);
     return {s:s}}
 
   self.frame=frame;self.ready=ready;self.resize=resize;self.cam=cam;
@@ -505,7 +558,7 @@ function WBOOT(E){var S=null,ov=null,W=1,H=1,DPR=1,stop=false,acc=0,lt=0,sent=fa
   try{if(window.visualViewport)visualViewport.addEventListener('resize',onSize)}catch(x){}try{if(window.ResizeObserver)new ResizeObserver(onSize).observe(e)}catch(x){}
   var red=false;try{red=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(x){}
   var A=window.__MFSP||{};
-  if(auto||stat||red||!A.m||!A.t||!gl||!ov||!ov.getContext){mode=api.mode='static';fb(auto?'auto':stat?'static':red?'reduced':'data');return}
+  if(auto||stat||toMap||red||!A.m||!A.t||!gl||!ov||!ov.getContext){mode=api.mode='static';fb(auto?'auto':stat?'static':toMap?'map':red?'reduced':'data');return}
   cls('pre');setTimeout(function(){if(!started&&!ended)cls('slow')},700);
   setTimeout(function(){if(!started&&!ended)fb('timeout')},7000);                          // three так і не підвантажився / WebGL мовчить — кінцевий кадр без сцени
   /* three для Worker — той самий файл, що вантажить гра (кеш), і запасний CDN */

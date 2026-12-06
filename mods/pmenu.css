@@ -1,0 +1,43 @@
+/* 1147 pmenu: картки паузи, загибелі й підсумку рушія — поверх усього, «Далі · Заново · На мапу», кнопка паузи на телефоні (клас pmenu на <html>; вимкнути — ?off=pmenu) */
+/* поки відкрита картка: шар рушія над дотиковим керуванням; HUD гри схований (картку нічого не перекриває й не перехоплює дотиків) */
+html.pmenu body.pm-open #salt{z-index:5200!important;}
+html.pmenu body.pm-open #salt>:not(#app),html.pmenu body.pm-open #ui>.comms,html.pmenu body.pm-open #t2,html.pmenu body.pm-open #t2-b,html.pmenu body.pm-open #t2-top,
+html.pmenu body.pm-open #mh,html.pmenu body.pm-open #mh-near,html.pmenu body.pm-open #joystick-left,html.pmenu body.pm-open #joystick-right,
+html.pmenu body.pm-open #vx-band,html.pmenu body.pm-open #vx-sub{visibility:hidden!important;pointer-events:none!important;}
+html.pmenu body.pm-leave #salt .menu{opacity:.5;pointer-events:none;transition:opacity .2s;}
+/* картка локації рушія (вступ) лежить невидимою поверх нижньої частини картки й перехоплювала натискання — під час карток вимкнена */
+html.pmenu body.pm-open #salt .menu .loc-card{display:none!important;}
+html.pmenu #salt .menu .loc-card:not(.on){pointer-events:none!important;}
+/* ── кнопки: три головні, нижче — налаштування й керування дрібніше ── */
+html.pmenu #salt .pm-acts{gap:8px;}
+html.pmenu #salt .pm-acts .btn{min-height:46px;}
+html.pmenu #salt .pm-acts .btn.primary{min-height:52px;}
+html.pmenu #salt .pm-sec{display:flex;gap:8px;margin-top:6px;}
+html.pmenu #salt .pm-sec .btn{flex:1 1 0;min-width:0;min-height:36px!important;padding:2px 10px 0!important;font-size:12px;letter-spacing:.16em;text-align:center!important;
+  color:var(--sl-steel,#8d9aa3);border-color:rgba(232,228,218,.2);background:transparent;}
+html.pmenu #salt .pm-sec .btn:hover{color:var(--sl-bone,#e8e4da);border-color:rgba(232,228,218,.5);}
+/* ── підтвердження «На мапу» — на місці кнопок ── */
+html.pmenu #salt .pm-ask{display:none;margin-top:16px;}
+html.pmenu #salt .pm-asking .pm-ask{display:block;}
+html.pmenu #salt .pm-asking>.m-actions,html.pmenu #salt .pm-asking>.m-line,html.pmenu #salt .pm-asking>.camp-db{display:none!important;}
+html.pmenu #salt .pm-q{margin:8px 0 6px;font:600 22px/1.2 var(--sl-lab,'Ubuntu',sans-serif);letter-spacing:.01em;color:var(--sl-bone,#e8e4da);text-transform:none;}
+html.pmenu #salt .pm-n{margin:0;font:400 13px/1.4 var(--sl-lab,'Ubuntu',sans-serif);color:#a3aeb5;text-transform:none;letter-spacing:.01em;}
+html.pmenu #salt .pm-ask .m-actions{margin-top:16px;}
+/* підказка про мишу — лише там, де є миша */
+html.pmenu.is-touch #salt [data-s="paused"] .m-line{display:none!important;}
+/* ── телефон у ландшафті: картка компактна, кнопки двома стовпцями ── */
+@media (max-height:480px){
+  html.pmenu #salt .menu .m-card{width:min(560px,calc(100vw - var(--gl,0px) - var(--gr,0px) - 24px));padding:14px 18px 14px;max-height:calc(100vh - 16px - var(--sat,0px) - var(--sab,0px));}
+  html.pmenu #salt .menu .m-card .m-h{font-size:34px!important;margin:6px 0 8px!important;}
+  html.pmenu #salt .menu .m-card .m-k{font-size:11px;}
+  html.pmenu #salt .pm-acts{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px!important;}
+  html.pmenu #salt .pm-acts .btn{min-height:42px!important;padding:2px 14px 0!important;font-size:14px;text-align:center!important;}
+  html.pmenu #salt .pm-acts .btn.primary{min-height:44px!important;font-size:16px;}
+  html.pmenu #salt .pm-pause>[data-act="resume"],html.pmenu #salt .pm-sec{grid-column:1/-1;}
+  html.pmenu #salt .pm-sec{margin-top:0;}
+  html.pmenu #salt .pm-sec .btn{min-height:32px!important;}
+  html.pmenu #salt .pm-ask{margin-top:6px;}html.pmenu #salt .pm-q{font-size:18px;margin:6px 0 4px;}html.pmenu #salt .pm-ask .m-actions{margin-top:10px!important;}
+  html.pmenu #salt .menu .m-card .m-stats{margin-top:6px;}
+}
+/* ── кнопка паузи у верхньому ряду телефона (стиль — як у сусідніх) ── */
+html.pmenu #t2-top .pm-pz{display:flex;}
