@@ -1,0 +1,39 @@
+/* 1145 hudflat: завдання й ефір — просто текст поверх сцени, без темних підкладок і рамок вікон (клас hud-flat на <html>; вимкнути — ?off=hudflat).
+   Десктоп: картка завдання (#salt-task), стрічка «Гніздо» (#vx-band). Телефон (mhud): капсули ефіру й завдання, рядок ефіру, брифінг «Гнізда», журнал.
+   Читабельність на яскравому небі — легка тінь під текстом і значками; сірі підписи трохи світліші. Розміри, відступи й місця не змінені.
+   Колір мовця (ворог — іржа, наші — бурштин) замість лівої риски-рамки — крапка перед рядком. */
+html.hud-flat{--hf-ts:0 1px 2px rgba(0,0,0,.62),0 0 1px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.22);--hf-ds:drop-shadow(0 1px 1px rgba(0,0,0,.55));}
+/* ── десктоп: картка завдання ── */
+html.hud-flat #salt-task,html.hud-flat.ui-salt #salt-task{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:var(--hf-ts);}
+html.hud-flat #salt-task .wt-s{color:#d0d6d9!important;text-shadow:var(--hf-ts);}
+/* ── десктоп: стрічка «Гніздо» — заголовок, хвиля й текст без підкладки ── */
+html.hud-flat #vx-band{background:none!important;border:0!important;box-shadow:none!important;}
+html.hud-flat #vx-band .vx-h,html.hud-flat #vx-band p{text-shadow:var(--hf-ts);}
+html.hud-flat #vx-band .vx-h{color:#c9d0d4;}
+html.hud-flat #vx-band .vx-h i{box-shadow:0 1px 2px rgba(0,0,0,.5);}
+html.hud-flat #vx-band canvas{filter:var(--hf-ds);}
+/* ── телефон: капсули ефіру й завдання — значки й текст без коробок (місце для пальця те саме) ── */
+html.hud-flat #mh .mh-cap{background:none!important;border:0!important;box-shadow:none;text-shadow:var(--hf-ts);}
+html.hud-flat #mh .mh-dot,html.hud-flat #mh .mh-wave,html.hud-flat #mh .mh-task svg{filter:var(--hf-ds);}
+html.hud-flat #mh .mh-n{box-shadow:0 1px 2px rgba(0,0,0,.5);text-shadow:none;}
+html.hud-flat #mh .mh-task .mh-sb,html.hud-flat #mh .mh-task .mh-dn{color:#d0d6d9;}
+html.hud-flat #mh .mh-task.ping{animation:none;}
+html.hud-flat #mh .mh-task.ping svg{animation:hfping 1.2s ease-out;}
+/* ── телефон: рядок ефіру — текст із кольоровою крапкою мовця ── */
+html.hud-flat #mh .mh-say{position:relative;background:none!important;border-left:0!important;padding:4px 0 4px 13px;}
+html.hud-flat #mh .mh-say::before{content:'';position:absolute;left:2px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#e8e4da;box-shadow:0 1px 2px rgba(0,0,0,.55);}
+html.hud-flat #mh .mh-say.k-foe::before{background:#d2622a;}html.hud-flat #mh .mh-say.k-own::before,html.hud-flat #mh .mh-say.k-cmd::before{background:#ffb347;}
+html.hud-flat #mh .mh-say span{text-shadow:var(--hf-ts);}
+/* ── телефон: брифінг «Гнізда» і журнал — без картки й рамки ── */
+html.hud-flat #mh .mh-brief{background:none!important;border-top:0!important;padding:4px 0 5px;}
+html.hud-flat #mh .mh-brief small,html.hud-flat #mh .mh-brief p{text-shadow:var(--hf-ts);}
+html.hud-flat #mh .mh-log{background:none!important;border:0!important;box-shadow:none;padding:6px 2px 8px;}
+html.hud-flat #mh .mh-log .lt small,html.hud-flat #mh .mh-log .lt b,html.hud-flat #mh .mh-log .lt span,html.hud-flat #mh .mh-log li{text-shadow:var(--hf-ts);}
+html.hud-flat #mh .mh-log .lt span{color:#d0d6d9;}
+html.hud-flat #mh .mh-log ol{border-top:0;padding-top:4px;}
+html.hud-flat #mh .mh-log li{position:relative;border-left:0;padding-left:13px;}
+html.hud-flat #mh .mh-log li::before{content:'';position:absolute;left:2px;top:.45em;width:6px;height:6px;border-radius:50%;background:#8d9aa3;box-shadow:0 1px 2px rgba(0,0,0,.55);}
+html.hud-flat #mh .mh-log li.k-foe::before{background:#d2622a;}html.hud-flat #mh .mh-log li.k-own::before,html.hud-flat #mh .mh-log li.k-cmd::before{background:#ffb347;}
+html.hud-flat #mh .mh-log li i{color:#c3cbd0;}
+@keyframes hfping{0%{transform:scale(1.8)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){html.hud-flat #mh .mh-task.ping svg{animation:none;}}

@@ -1,0 +1,24 @@
+/* 1145 splash: світла заставка запуску «ПЕРЕХОПЛЕННЯ FPV» (верстка — за ПЛЮСІКом). Сцена й логотип — на двох полотнах (WebGL + 2D), напис «myFPV»,
+   репліка й смужка — у DOM; їх розмір і місце під логотипом ставить скрипт від розміру екрана (logoBox). Класи: pre — чекаємо 3D, slow — чекаємо довше
+   (видно смужку), txt — літери «myFPV», wait — сцена скінчилась: репліки й смужка, fb — кінцевий кадр без 3D (фавікон у DOM), out — ховаємо. */
+#mf-splash{position:fixed;inset:0;z-index:2147483000;background:#efece5;overflow:hidden;cursor:pointer;color:#0b0d0f;font-family:'Ubuntu',system-ui,sans-serif;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation;contain:strict;transition:opacity .5s ease,transform .5s ease,visibility 0s .5s;}
+#mf-splash.out{opacity:0;transform:scale(1.035);visibility:hidden;pointer-events:none;}
+#mf-splash canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;}
+#mf-splash .mfs-ic{position:absolute;display:none;width:120px;height:120px;left:calc(50% - 60px);top:calc(50% - 110px);filter:drop-shadow(0 2px 0 rgba(210,98,42,.35));}
+#mf-splash .mfs-ic path{fill:#ffb347;}
+#mf-splash.fb .mfs-ic{display:block;animation:mfsin .45s ease-out both;}
+#mf-splash .mfs-c{position:absolute;left:0;right:0;top:calc(50% + 30px);display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 16px;pointer-events:none;text-align:center;}
+#mf-splash .mfs-t{display:flex;font:700 44px/1 'Ubuntu',system-ui,sans-serif;letter-spacing:.01em;color:#0b0d0f;}
+#mf-splash .mfs-t span{display:inline-block;opacity:0;transform:translateY(-14px) scale(1.15);}
+#mf-splash.txt .mfs-t span{animation:mfsL .42s cubic-bezier(.2,.9,.25,1.25) forwards;}
+#mf-splash .mfs-msg{min-height:1.35em;max-width:min(86vw,420px);font:400 clamp(12px,1.9vmin,15px)/1.35 'Ubuntu',system-ui,sans-serif;letter-spacing:.01em;color:#4d555b;opacity:0;transition:opacity .25s;}
+#mf-splash.wait .mfs-msg{opacity:1;}
+#mf-splash.wait .mfs-msg.sw{opacity:0;}
+#mf-splash .mfs-bar{position:relative;width:min(56vw,220px);height:2px;background:rgba(11,13,15,.12);overflow:hidden;opacity:0;transition:opacity .3s;}
+#mf-splash.wait .mfs-bar,#mf-splash.slow .mfs-bar{opacity:1;}
+#mf-splash .mfs-bar i{position:absolute;top:0;bottom:0;left:0;width:34%;background:#ffb347;animation:mfsbar 1.35s cubic-bezier(.6,0,.4,1) infinite;}
+@keyframes mfsL{to{opacity:1;transform:none}}
+@keyframes mfsin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes mfsbar{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+@media (prefers-reduced-motion:reduce){#mf-splash .mfs-t span{opacity:1;transform:none;animation:none!important;}#mf-splash .mfs-bar i{animation:none;width:100%;opacity:.6;}#mf-splash.fb .mfs-ic{animation:none;}}
