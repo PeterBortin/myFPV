@@ -1,0 +1,4 @@
+/* 1148: ядерний удар — спалах на весь екран і кнопка типу в мапі удару */
+#nuke-fl{position:fixed;inset:0;z-index:5150;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 46%,#ffffff 0%,#fffbe9 46%,#ffe6b8 100%);will-change:opacity}
+html.nuke #salt-strike .sk-types button.sk-nuke b{color:#ffb347}
+html.nuke #salt-strike .sk-types button.sk-nuke.on{border-color:#d2622a;background:rgba(210,98,42,.18)}
